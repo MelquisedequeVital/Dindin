@@ -11,4 +11,6 @@ import br.edu.ifpb.pweb2.dindin.model.Transacao;
 public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
     
     List<Transacao> findByConta(Conta conta);
+
+    boolean existsByCategoriaId(Long categoriaId);
 }

@@ -36,7 +36,11 @@
     <main class="max-w-4xl mx-auto p-6">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold">Categorias</h1>
+            <a th:href="@{/admin/categorias/nova}" class="bg-brand-purple hover:bg-purple-700 text-white px-4 py-2 rounded font-bold text-sm">+ Nova Categoria</a>
         </div>
+
+        <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
+        <div th:if="${mensagemErro}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemErro}"></div>
 
         <div class="bg-white border border-gray-300 rounded p-4 overflow-x-auto shadow-sm">
             <table class="w-full text-left border-collapse">
@@ -47,6 +51,7 @@
                         <th class="p-3">Natureza</th>
                         <th class="p-3">Movimento</th>
                         <th class="p-3">Status</th>
+                        <th class="p-3">Ações</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm">
@@ -63,9 +68,18 @@
                             <span th:if="${cat.ativo}" class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">Ativa</span>
                             <span th:unless="${cat.ativo}" class="bg-gray-200 text-gray-600 px-2 py-1 rounded text-xs font-bold">Inativa</span>
                         </td>
+                        <td class="p-3">
+                            <div class="flex items-center gap-3">
+                                <a th:href="@{/admin/categorias/{id}/editar(id=${cat.id})}" class="text-brand-purple hover:underline font-bold">Editar</a>
+                                <form th:action="@{/admin/categorias/{id}/excluir(id=${cat.id})}" method="post" class="m-0"
+                                      onsubmit="return confirm('Tem certeza que deseja excluir esta categoria?');">
+                                    <button type="submit" class="text-red-600 hover:underline font-bold">Excluir</button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(categorias)}">
-                        <td colspan="5" class="p-4 text-center text-gray-500">Nenhuma categoria cadastrada.</td>
+                        <td colspan="6" class="p-4 text-center text-gray-500">Nenhuma categoria cadastrada.</td>
                     </tr>
                 </tbody>
             </table>
