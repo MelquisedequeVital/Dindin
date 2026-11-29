@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/admin(titulo='Admin Correntistas', linkPainel=false)}">
 
-
+<body>
     <main layout:fragment="conteudo" class="max-w-4xl mx-auto p-6">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold">Correntistas</h1>
@@ -22,8 +22,9 @@
                 <tbody class="text-sm">
                     <tr th:each="cor : ${correntistas}" class="border-b border-gray-200 hover:bg-gray-50">
                         <td class="p-3 font-semibold" th:text="${cor.nome}">Nome</td>
-                        <td class="p-3" th:text="${cor.username}">email@email.com</td>
-                        <td class="p-3"><span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold" th:text="${cor.role}">USER</span></td>
+                        <td class="p-3" th:text="${cor.user != null ? cor.user.username : '-'}">email@email.com</td>
+                        <td class="p-3"><span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold"
+                            th:text="${cor.user != null ? #strings.listJoin(cor.user.authorities.![authority], ', ') : '-'}">ROLE_CORRENTISTA</span></td>
                         <td class="p-3">
                             <a th:href="@{/admin/correntista/{id}/contas(id=${cor.id})}" class="text-brand-purple hover:underline font-bold">Ver Contas</a>
                         </td>

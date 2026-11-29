@@ -13,7 +13,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifpb.pweb2.dindin.model.Conta;
 import br.edu.ifpb.pweb2.dindin.model.Correntista;
-import br.edu.ifpb.pweb2.dindin.services.AuthService;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
 import br.edu.ifpb.pweb2.dindin.services.UsuarioService;

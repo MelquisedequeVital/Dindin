@@ -1,5 +1,6 @@
 package br.edu.ifpb.pweb2.dindin.controller;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,10 +16,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import br.edu.ifpb.pweb2.dindin.model.Conta;
 import br.edu.ifpb.pweb2.dindin.model.Correntista;
 import br.edu.ifpb.pweb2.dindin.model.dtos.ContaForm;
-import br.edu.ifpb.pweb2.dindin.services.AuthService;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
-import jakarta.servlet.http.HttpSession;
+import br.edu.ifpb.pweb2.dindin.services.UsuarioService;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 @RequestMapping("/contas")
@@ -30,12 +31,12 @@ public class ContaController {
     @Autowired
     private TransacaoService transacaoService;
 
-    @Autowired
-    private AuthService authService;
+    @Autowired 
+    private UsuarioService usuarioService;
 
     @GetMapping
-    public String listaContas(HttpSession session, Model model) {
-        Correntista correntista = authService.getUsuarioLogado(session);
+    public String listaContas(Principal principal, Model model) {
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
         List<Conta> listaContas = contaService.findByCorrentista(correntista);
         model.addAttribute("contas", listaContas);
         return "contas/lista";
@@ -65,8 +66,8 @@ public class ContaController {
     }
 
     @PostMapping
-    public String addConta(HttpSession session, ContaForm contaForm, RedirectAttributes attr) {
-         Correntista correntista = authService.getUsuarioLogado(session);
+    public String addConta(Principal principal, ContaForm contaForm, RedirectAttributes attr) {
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
 
         if (contaForm.getNumero() == null || contaForm.getNumero().trim().isEmpty()) {
             attr.addFlashAttribute("mensagemContaInvalida", "Número da conta obrigatório");
@@ -84,15 +85,13 @@ public class ContaController {
     }
 
     @PostMapping("/{id}/deletar")
-    public String deletarConta(@PathVariable("id") Long idConta, HttpSession session) {
+    public String deletarConta(@PathVariable("id") Long idConta, HttpServletRequest request) {
         Optional<Conta> optConta = contaService.findById(idConta);
 
         if (optConta.isPresent()) {
-            Conta conta = optConta.get();
-            Long ownerId = conta.getCorrentista().getId();
-            Correntista usuarioLogado = authService.getUsuarioLogado(session);
+            Long ownerId = optConta.get().getCorrentista().getId();
             contaService.deleteById(idConta);
-            if (usuarioLogado.isAdmin()) {
+            if (request.isUserInRole("ADMINISTRADOR")) {
                 return "redirect:/admin/correntista/" + ownerId + "/contas";
             }
         }
