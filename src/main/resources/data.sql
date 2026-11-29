@@ -1,25 +1,53 @@
--- 1. CORRENTISTAS
-INSERT INTO correntista (id, nome, username, senha, role, bloqueado) VALUES
-(1, 'Melquisedeque Vital', 'melquisedeque@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_ADMINISTRADOR', false),
-(2, 'Mariana Ludmilla', 'ludmilla@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_ADMINISTRADOR', false),
-(3, 'Fred', 'fred@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(4, 'Victor', 'victor@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(5, 'Cauê', 'caue@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(6, 'Rogério', 'rogerio@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(7, 'Mikael', 'mikael@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(8, 'Murilo', 'murilo@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(9, 'Felipe', 'felipe@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', false),
-(10, 'Nabucodonosor', 'nabucodonosor@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', 'ROLE_CORRENTISTA', true)
+-- 1. USUÁRIOS (Spring Security)
+INSERT INTO users (username, password, enabled) VALUES
+('melquisedeque@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('ludmilla@gmail.com',      '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('fred@gmail.com',          '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('victor@gmail.com',        '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('caue@gmail.com',          '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('rogerio@gmail.com',       '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('mikael@gmail.com',        '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('murilo@gmail.com',        '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('felipe@gmail.com',        '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', true),
+('nabucodonosor@gmail.com', '$2a$12$otXSj0SovAxN8w49wtjKse.ExE.8OSXQmP1ye8/6RAVs3SYXPnCJ2', false)
+ON CONFLICT (username) DO NOTHING;
+
+INSERT INTO authorities (username, authority) VALUES
+('melquisedeque@gmail.com', 'ROLE_ADMINISTRADOR'),
+('ludmilla@gmail.com',      'ROLE_ADMINISTRADOR'),
+('fred@gmail.com',          'ROLE_CORRENTISTA'),
+('victor@gmail.com',        'ROLE_CORRENTISTA'),
+('caue@gmail.com',          'ROLE_CORRENTISTA'),
+('rogerio@gmail.com',       'ROLE_CORRENTISTA'),
+('mikael@gmail.com',        'ROLE_CORRENTISTA'),
+('murilo@gmail.com',        'ROLE_CORRENTISTA'),
+('felipe@gmail.com',        'ROLE_CORRENTISTA'),
+('nabucodonosor@gmail.com', 'ROLE_CORRENTISTA')
+ON CONFLICT DO NOTHING;
+
+-- 2. CORRENTISTAS (sem senha/bloqueado/role; username agora é FK para users)
+INSERT INTO correntista (id, nome, username) VALUES
+(1, 'Melquisedeque Vital', 'melquisedeque@gmail.com'),
+(2, 'Mariana Ludmilla',    'ludmilla@gmail.com'),
+(3, 'Fred',                'fred@gmail.com'),
+(4, 'Victor',              'victor@gmail.com'),
+(5, 'Cauê',                'caue@gmail.com'),
+(6, 'Rogério',             'rogerio@gmail.com'),
+(7, 'Mikael',              'mikael@gmail.com'),
+(8, 'Murilo',              'murilo@gmail.com'),
+(9, 'Felipe',              'felipe@gmail.com'),
+(10, 'Nabucodonosor',      'nabucodonosor@gmail.com')
 ON CONFLICT (id) DO NOTHING;
 
--- 2. NATUREZA
+
+-- 3. NATUREZA
 INSERT INTO natureza (id, tipo_natureza) VALUES
 (1, 'Entrada'),
 (2, 'Saida'),
 (3, 'Investimento')
 ON CONFLICT (id) DO NOTHING;
 
--- 3. CATEGORIAS
+-- 4. CATEGORIAS
 INSERT INTO categoria (id, nome, natureza_id, ativo, ordem) VALUES
 -- ENTRADAS (natureza_id = 1)
 (1, 'Salário', 1, true, 1),
@@ -64,7 +92,7 @@ INSERT INTO conta (dtype, id, numero, descricao, tipo_conta, correntista_id, dia
 ('CartaoDeCredito', 10, '1010', 'Cartão C6 - Murilo', 'CREDITO', 8, 20, 12000.00)
 ON CONFLICT (id) DO NOTHING;
 
--- 5. TRANSACOES
+-- 6. TRANSACOES
 INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id) VALUES
 -- Transações do Administrador Melquisedeque (Conta 1 e Cartão 2)
 (1, '2025-01-05', 'Salário Executivo', 12500.00, 1, 1),
@@ -97,7 +125,7 @@ INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id) VALUE
 (22, '2025-01-21', 'Fatura Telemóvel', 110.00, 10, 12)
 ON CONFLICT (id) DO NOTHING;
 
--- 6. COMENTARIOS
+-- 7. COMENTARIOS
 INSERT INTO comentario (id, texto, transacao_id) VALUES
 (1, 'Pagamento do salário referente ao mês de Janeiro', 1),
 (2, 'Almoço de negócios com clientes', 4),

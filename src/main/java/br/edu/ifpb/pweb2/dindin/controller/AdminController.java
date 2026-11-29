@@ -48,14 +48,15 @@ public class AdminController {
     }
 
     @PostMapping("/correntistas")
-    public String adicionarCorrentista(Correntista usuario, RedirectAttributes attr){
+    public String adicionarCorrentista(Correntista usuario, String username, String password,
+                                   Role role, RedirectAttributes attr){
 
-        if(usuarioService.usuarioJaExiste(usuario.getUsername())){
+        if(usuarioService.usuarioJaExiste(username)){
             attr.addFlashAttribute("mensagemUsernameInvalido", "Esse username já existe, pense em outro");
             return "redirect:/admin/correntistas/novo";
         }
         
-        usuarioService.save(usuario);
+        usuarioService.cadastrar(usuario, username, password, role);
         return "redirect:/admin/correntistas";
     }
 
