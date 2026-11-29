@@ -10,5 +10,5 @@ import br.edu.ifpb.pweb2.dindin.model.Correntista;
 
 
 public interface UsuarioRepository extends JpaRepository<Correntista, Long> {
-    public Optional<Correntista> findByUsername(String username);
+    public Optional<Correntista> findByUserUsername(String username);
 }
