@@ -12,15 +12,17 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-@Entity 
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE) 
+@Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "tipo_natureza")
-@NoArgsConstructor 
+@NoArgsConstructor
 public abstract class Natureza {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) 
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Getter
     private Long id;
 
     public abstract BigDecimal aplicarImpactoFinanceiro(BigDecimal valor);
