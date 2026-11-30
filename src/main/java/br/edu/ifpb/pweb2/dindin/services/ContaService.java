@@ -34,10 +34,13 @@ public class ContaService {
         contaRepository.save(conta);
     }
 
-    public boolean contaJaExiste(String numero, Long correntistaId){
-        Optional<Conta> contaEncontrada = contaRepository.findByNumeroAndCorrentistaId(numero, correntistaId);
-
-        return contaEncontrada.isPresent();
+    /*
+     * A coluna conta.numero é UNIQUE na tabela inteira, então a checagem precisa ser
+     * global: antes só olhava as contas do próprio correntista, e um número que outro
+     * correntista já usava passava aqui e estourava erro de constraint no banco.
+     */
+    public boolean numeroJaExiste(String numero){
+        return contaRepository.findByNumero(numero).isPresent();
     }
 
     public Page<Conta> findByCorrentistaId(Long id, Pageable pageable){
