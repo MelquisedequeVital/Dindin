@@ -1,9 +1,10 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import br.edu.ifpb.pweb2.dindin.mapper.ContaMapper;
@@ -21,8 +22,8 @@ public class ContaService {
     @Autowired 
     private ContaMapper contaMapper;
 
-    public List<Conta> findByCorrentista(Correntista correntista){
-        return contaRepository.findByCorrentista(correntista);
+    public Page<Conta> findByCorrentista(Correntista correntista, Pageable pageable){
+        return contaRepository.findByCorrentista(correntista, pageable);
     }
 
     public Optional<Conta> findById(Long id){
@@ -39,8 +40,8 @@ public class ContaService {
         return contaEncontrada.isPresent();
     }
 
-    public List<Conta> findByCorrentistaId(Long id){
-        return contaRepository.findByCorrentistaId(id);
+    public Page<Conta> findByCorrentistaId(Long id, Pageable pageable){
+        return contaRepository.findByCorrentistaId(id, pageable);
     }
 
     public void deleteById(Long id){

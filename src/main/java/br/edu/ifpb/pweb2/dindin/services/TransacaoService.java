@@ -1,8 +1,9 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
-import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import br.edu.ifpb.pweb2.dindin.model.Conta;
@@ -26,9 +27,8 @@ public class TransacaoService {
         return transacaoRepository.findById(id);
     }
 
-    public List<Transacao> findByConta(Conta conta) {
-        return transacaoRepository.findByConta(conta);
-
+    public Page<Transacao> findByConta(Conta conta, Pageable pageable) {
+        return transacaoRepository.findByConta(conta, pageable);
     }
  
     public void excluir(Long id) {

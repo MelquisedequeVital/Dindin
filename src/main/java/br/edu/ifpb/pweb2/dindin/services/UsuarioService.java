@@ -1,8 +1,8 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.JdbcUserDetailsManager;
@@ -34,8 +34,8 @@ public class UsuarioService {
 
     }
 
-    public List<Correntista> findAll() {
-        return usuarioRepository.findAll();
+    public Page<Correntista> findAll(Pageable pageable) {
+        return usuarioRepository.findAll(pageable);
     }
 
     public void save(Correntista usuario) {
