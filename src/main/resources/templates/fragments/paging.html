@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+    <nav th:fragment="paginator(resourcePath, navPage)" th:if="${navPage.totalPages > 1}"
+        aria-label="Paginador" class="flex justify-center mt-4">
+        <ul class="flex items-center gap-1 text-sm">
+
+            <li th:classappend="${navPage.currentPage == 1} ? 'pointer-events-none opacity-40'">
+                <a th:replace="~{fragments/paging :: page(1, ${navPage.pageSize}, '«', 'Primeira página', ${resourcePath})}"></a>
+            </li>
+            <li th:classappend="${navPage.currentPage == 1} ? 'pointer-events-none opacity-40'">
+                <a th:replace="~{fragments/paging :: page(${navPage.currentPage - 1}, ${navPage.pageSize}, '‹ Anterior', 'Página anterior', ${resourcePath})}"></a>
+            </li>
+
+            <li th:if="${navPage.currentPage - 2 > 1}" class="px-2 text-gray-400">...</li>
+
+            <li th:each="p : ${#numbers.sequence(
+                        navPage.currentPage > 2 ? navPage.currentPage - 2 : 1,
+                        navPage.currentPage + 2 < navPage.totalPages ? navPage.currentPage + 2 : navPage.totalPages)}"
+                th:classappend="${p == navPage.currentPage} ? 'pointer-events-none bg-brand-purple text-white rounded'">
+                <a th:replace="~{fragments/paging :: page(${p}, ${navPage.pageSize}, ${p}, 'Página ' + ${p}, ${resourcePath})}"></a>
+            </li>
+
+            <li th:if="${navPage.currentPage + 2 < navPage.totalPages}" class="px-2 text-gray-400">...</li>
+
+            <li th:classappend="${navPage.currentPage == navPage.totalPages} ? 'pointer-events-none opacity-40'">
+                <a th:replace="~{fragments/paging :: page(${navPage.currentPage + 1}, ${navPage.pageSize}, 'Próxima ›', 'Próxima página', ${resourcePath})}"></a>
+            </li>
+            <li th:classappend="${navPage.currentPage == navPage.totalPages} ? 'pointer-events-none opacity-40'">
+                <a th:replace="~{fragments/paging :: page(${navPage.totalPages}, ${navPage.pageSize}, '»', 'Última página', ${resourcePath})}"></a>
+            </li>
+        </ul>
+    </nav>
+
+    <!--
+        Select "Itens por página". Envia GET para resourcePath com ?size=N
+        (sem page => volta para a página 1). As opções vêm de Paginacao.OPCOES_TAMANHO.
+    -->
+    <form th:fragment="pageSize(resourcePath, navPage)" th:action="@{${resourcePath}}" method="get"
+        class="flex justify-end items-center gap-2 mb-2 text-sm">
+        <label for="size" class="text-gray-600">Itens por página</label>
+        <select id="size" name="size" onchange="this.form.submit()"
+            class="border border-gray-300 rounded p-1 bg-white">
+            <option th:each="s : ${navPage.opcoesTamanho}" th:value="${s}" th:text="${s}"
+                th:selected="${s == navPage.pageSize}">5</option>
+        </select>
+    </form>
+
+    <a th:fragment="page(pageNum, pageSize, label, tooltip, resourcePath)"
+        th:href="@{${resourcePath}(page=${pageNum}, size=${pageSize})}"
+        th:title="${tooltip}" th:text="${label}"
+        class="block px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-100">1</a>
+
+</body>
+</html>
