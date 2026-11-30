@@ -12,6 +12,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -28,9 +34,17 @@ public class Transacao {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "Campo obrigatório!")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate data;
+
+    @NotBlank(message = "Campo obrigatório!")
+    @Size(max = 100, message = "A descrição deve ter no máximo 100 caracteres")
     private String descricao;
+
+    @NotNull(message = "Campo obrigatório!")
+    @DecimalMin(value = "0.01", message = "O valor deve ser maior que zero")
+    @Digits(integer = 10, fraction = 2, message = "Informe um valor com até 2 casas decimais")
     private BigDecimal valor;
 
     @ManyToOne
@@ -42,6 +56,7 @@ public class Transacao {
     private Categoria categoria;
 
     @OneToMany(mappedBy = "transacao", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Valid // validação em cadeia: valida também cada Comentario da lista (tamanho do texto)
     private List<Comentario> comentarios = new ArrayList<>();
 
     public Transacao() {

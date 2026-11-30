@@ -18,6 +18,9 @@
                 Conta</a>
         </div>
 
+        <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
+        <div th:if="${mensagemErro}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemErro}"></div>
+
         <form th:replace="~{fragments/paging :: pageSize(${caminho}, ${navPage})}"></form>
 
         <div class="bg-white border border-gray-300 rounded p-4">

@@ -113,7 +113,7 @@
                             <form th:action="@{/comentarios/salvar}" method="post" class="flex items-center gap-1">
                                 <input type="hidden" name="transacaoId" th:value="${t.id}">
                                 <input type="hidden" name="contaId" th:value="${conta.id}">
-                                <input type="text" name="texto" placeholder="Novo comentário..." required
+                                <input type="text" name="texto" placeholder="Novo comentário..." required maxlength="255"
                                     class="border border-gray-300 p-1 rounded text-xs w-32 focus:outline-none focus:border-brand-purple">
                                 <button type="submit"
                                     class="bg-brand-purple text-white px-2 py-1 rounded text-xs font-semibold hover:bg-purple-700 transition">

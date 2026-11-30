@@ -9,7 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +28,7 @@ import br.edu.ifpb.pweb2.dindin.services.UsuarioService;
 import br.edu.ifpb.pweb2.dindin.ui.NavPageBuilder;
 import br.edu.ifpb.pweb2.dindin.ui.Paginacao;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/contas")
@@ -85,21 +88,20 @@ public class ContaController {
     }
 
     @PostMapping
-    public String addConta(Principal principal, ContaForm contaForm, RedirectAttributes attr) {
+    public String addConta(Principal principal, @Valid @ModelAttribute("contaForm") ContaForm contaForm,
+            BindingResult result, RedirectAttributes attr) {
+
+        if (!result.hasFieldErrors("numero") && contaService.numeroJaExiste(contaForm.getNumero())) {
+            result.rejectValue("numero", "numero.duplicado", "Conta existente, digite outro número");
+        }
+
+        if (result.hasErrors()) {
+            return "contas/form"; // sem redirect: volta o form com os erros e o que foi digitado
+        }
+
         Correntista correntista = usuarioService.findByUsername(principal.getName());
-
-        if (contaForm.getNumero() == null || contaForm.getNumero().trim().isEmpty()) {
-            attr.addFlashAttribute("mensagemContaInvalida", "Número da conta obrigatório");
-            return "redirect:/contas/nova";
-        }
-
-         if (contaService.contaJaExiste(contaForm.getNumero(), correntista.getId())) {
-            attr.addFlashAttribute("mensagemContaInvalida", "Conta existente, digite outro número");
-            return "redirect:/contas/nova";
-        }
-
-       
         contaService.salvarFromDTO(contaForm, correntista);
+        attr.addFlashAttribute("mensagemSucesso", "Conta cadastrada com sucesso!");
         return "redirect:/contas";
     }
 

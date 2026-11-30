@@ -23,6 +23,7 @@
     <!-- ===================== Cabeçalho do administrador ===================== -->
     <header th:fragment="cabecalhoAdmin"
         th:with="mostrarLinkPainel=${linkPainel ?: true},
+                 mostrarLinkCategorias=${linkCategorias ?: true},
                  mostrarMenuSair=${menuSair ?: true}"
         class="bg-gray-900 border-b border-gray-800 p-4 flex justify-between items-center text-white">
         <div class="flex items-center gap-2 font-bold text-xl">
@@ -30,6 +31,7 @@
         </div>
         <div class="flex items-center gap-4 text-sm font-semibold">
             <a th:if="${mostrarLinkPainel}" th:href="@{/admin/correntistas}" class="text-gray-400 hover:underline">Painel Admin</a>
+            <a th:if="${mostrarLinkCategorias}" th:href="@{/admin/categorias}" class="text-gray-400 hover:underline">Categorias</a>
             <a th:href="@{/contas}" class="text-brand-purple hover:underline">Minhas Contas</a>
             <div th:replace="~{fragments/header :: menuUsuario(${nomeUsuarioLogado ?: #authentication.name}, ${mostrarMenuSair})}"></div>
         </div>
