@@ -102,8 +102,15 @@ public class AdminController {
     }
 
     @GetMapping("/categorias")
-    public String listaCategorias(Model model) {
-        model.addAttribute("categorias", categoriaService.findAllOrdenadas());
+    public String listaCategorias(Model model,
+            @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
+            @RequestParam(defaultValue = Paginacao.TAMANHO_PADRAO_PARAM) int size) {
+        // Mesma ordem de antes (natureza, depois ordem); o id desempata categorias com a mesma ordem.
+        Sort ordenacao = Sort.by("natureza.id", "ordem", "id");
+        Page<Categoria> pageCategorias = categoriaService.findAll(Paginacao.pageable(page, size, ordenacao));
+
+        model.addAttribute("categorias", pageCategorias);
+        model.addAttribute("navPage", NavPageBuilder.newNavPage(pageCategorias));
         return "admin/categorias/lista";
     }
 

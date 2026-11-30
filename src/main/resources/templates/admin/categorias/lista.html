@@ -12,6 +12,8 @@
         <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
         <div th:if="${mensagemErro}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemErro}"></div>
 
+        <form th:replace="~{fragments/paging :: pageSize('/admin/categorias', ${navPage})}"></form>
+
         <div class="bg-white border border-gray-300 rounded p-4 overflow-x-auto shadow-sm">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -48,12 +50,14 @@
                             </div>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(categorias)}">
+                    <!-- categorias agora é um Page, não uma List: #lists.isEmpty daria erro -->
+                    <tr th:if="${categorias.empty}">
                         <td colspan="6" class="p-4 text-center text-gray-500">Nenhuma categoria cadastrada.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <nav th:replace="~{fragments/paging :: paginator('/admin/categorias', ${navPage})}"></nav>
     </main>
 </body>
 </html>
