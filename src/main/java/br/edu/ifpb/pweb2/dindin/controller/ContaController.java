@@ -1,6 +1,8 @@
 package br.edu.ifpb.pweb2.dindin.controller;
 
 import java.security.Principal;
+import java.time.Year;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import br.edu.ifpb.pweb2.dindin.model.Correntista;
 import br.edu.ifpb.pweb2.dindin.model.Transacao;
 import br.edu.ifpb.pweb2.dindin.model.dtos.ContaForm;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
+import br.edu.ifpb.pweb2.dindin.services.OrcamentoService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
 import br.edu.ifpb.pweb2.dindin.services.UsuarioService;
 import br.edu.ifpb.pweb2.dindin.ui.NavPageBuilder;
@@ -34,6 +37,13 @@ import jakarta.validation.Valid;
 @RequestMapping("/contas")
 public class ContaController {
 
+    // Limites do ano aceito na URL do orçamento
+    private static final int ANO_MINIMO = 1900;
+    private static final int ANO_MAXIMO = 2100;
+
+    private static final List<String> MESES = List.of("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+            "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro");
+
     @Autowired
     private ContaService contaService;
 
@@ -42,6 +52,9 @@ public class ContaController {
 
     @Autowired 
     private UsuarioService usuarioService;
+
+    @Autowired
+    private OrcamentoService orcamentoService;
 
     @GetMapping
     public String listaContas(Principal principal, Model model,
@@ -85,6 +98,39 @@ public class ContaController {
         model.addAttribute("navPage", NavPageBuilder.newNavPage(pageTransacoes));
         model.addAttribute("valorInvestido", optConta.get().calcularTotalInvestido());
         return "contas/extrato";
+    }
+
+    @GetMapping("/{id}/orcamento")
+    public String orcamentoAnual(@PathVariable("id") Long id,
+            @RequestParam(required = false) Integer ano,
+            Principal principal, HttpServletRequest request, Model model,
+            RedirectAttributes redirectAttributes) {
+        Optional<Conta> optConta = contaService.findById(id);
+
+        // Conta de outra pessoa recebe a mesma resposta de conta inexistente
+        if (optConta.isEmpty() || !podeVer(optConta.get(), principal, request)) {
+            redirectAttributes.addFlashAttribute("mensagemErro", "Conta não encontrada!");
+            return "redirect:/contas";
+        }
+
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = ano != null && ano >= ANO_MINIMO && ano <= ANO_MAXIMO ? ano : anoCorrente;
+
+        model.addAttribute("conta", optConta.get());
+        model.addAttribute("orcamento", orcamentoService.gerar(id, anoEscolhido));
+        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/orcamento";
+    }
+
+    /** Só o dono da conta ou um administrador. */
+    private boolean podeVer(Conta conta, Principal principal, HttpServletRequest request) {
+        if (request.isUserInRole("ADMINISTRADOR")) {
+            return true;
+        }
+        Correntista dono = conta.getCorrentista();
+        return dono != null && dono.getUser() != null
+                && principal.getName().equals(dono.getUser().getUsername());
     }
 
     @PostMapping
