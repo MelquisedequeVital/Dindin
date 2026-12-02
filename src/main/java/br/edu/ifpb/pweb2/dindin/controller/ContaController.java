@@ -100,6 +100,20 @@ public class ContaController {
         return "contas/extrato";
     }
 
+    /** Orçamento geral: todas as contas do usuário logado. */
+    @GetMapping("/orcamento")
+    public String orcamentoGeral(@RequestParam(required = false) Integer ano, Principal principal, Model model) {
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+
+        model.addAttribute("orcamento", orcamentoService.gerarGeral(correntista.getId(), anoEscolhido));
+        model.addAttribute("anos", orcamentoService.listarAnosGeral(correntista.getId(), anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/orcamento";
+    }
+
+    /** Orçamento de uma conta só. */
     @GetMapping("/{id}/orcamento")
     public String orcamentoAnual(@PathVariable("id") Long id,
             @RequestParam(required = false) Integer ano,
@@ -114,13 +128,18 @@ public class ContaController {
         }
 
         int anoCorrente = Year.now().getValue();
-        int anoEscolhido = ano != null && ano >= ANO_MINIMO && ano <= ANO_MAXIMO ? ano : anoCorrente;
+        int anoEscolhido = escolherAno(ano, anoCorrente);
 
         model.addAttribute("conta", optConta.get());
         model.addAttribute("orcamento", orcamentoService.gerar(id, anoEscolhido));
         model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
         model.addAttribute("meses", MESES);
         return "contas/orcamento";
+    }
+
+    /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */
+    private int escolherAno(Integer ano, int anoCorrente) {
+        return ano != null && ano >= ANO_MINIMO && ano <= ANO_MAXIMO ? ano : anoCorrente;
     }
 
     /** Só o dono da conta ou um administrador. */

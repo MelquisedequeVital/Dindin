@@ -4,17 +4,22 @@
 
 <body>
 
-    <main layout:fragment="conteudo" class="max-w-full mx-auto p-6">
-        <a th:href="@{/contas/{id}(id=${conta.id})}"
+    <!-- A mesma página serve /contas/{id}/orcamento (uma conta) e /contas/orcamento (geral, sem "conta" no model) -->
+    <main layout:fragment="conteudo" class="max-w-full mx-auto p-6"
+        th:with="geral=${conta == null},
+                 caminho=${conta == null ? '/contas/orcamento' : '/contas/' + conta.id + '/orcamento'}">
+        <a th:if="${geral}" th:href="@{/contas}"
+            class="text-brand-purple underline text-sm mb-4 inline-block">&larr; Voltar para Minhas Contas</a>
+        <a th:unless="${geral}" th:href="@{/contas/{id}(id=${conta.id})}"
             class="text-brand-purple underline text-sm mb-4 inline-block">&larr; Voltar para o Extrato</a>
 
         <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
             <div>
-                <h1 class="text-2xl font-bold">Orçamento Anual</h1>
-                <p class="text-gray-600" th:text="${conta.descricao + ' - ' + conta.numero}">Banco - 0000</p>
+                <h1 class="text-2xl font-bold" th:text="${geral ? 'Orçamento Anual Geral' : 'Orçamento Anual'}">Orçamento Anual</h1>
+                <p class="text-gray-600" th:text="${geral ? 'Todas as suas contas somadas' : conta.descricao + ' - ' + conta.numero}">Banco - 0000</p>
             </div>
 
-            <form th:action="@{/contas/{id}/orcamento(id=${conta.id})}" method="get"
+            <form th:action="@{${caminho}}" method="get"
                 class="flex items-center gap-2 text-sm">
                 <label for="ano" class="font-semibold">Ano:</label>
                 <select id="ano" name="ano" onchange="this.form.submit()"
@@ -28,30 +33,30 @@
 
         <div th:if="${orcamento.vazio()}"
             class="bg-white border border-gray-300 rounded p-6 text-center text-gray-500"
-            th:text="'Esta conta não possui transações em ' + ${orcamento.ano()} + '. Escolha outro ano.'">
+            th:text="${geral ? 'Você' : 'Esta conta'} + ' não possui transações em ' + ${orcamento.ano()} + '. Escolha outro ano.'">
         </div>
 
         <!-- A tabela rola para o lado; a coluna das categorias fica fixa -->
-        <div th:unless="${orcamento.vazio()}" class="bg-white border border-gray-300 rounded overflow-x-auto">
+        <div th:unless="${orcamento.vazio()}" class="bg-white border border-purple-200 rounded-lg shadow-sm overflow-x-auto">
             <table class="w-full border-collapse text-sm whitespace-nowrap">
                 <thead>
-                    <tr class="bg-blue-900 text-white">
-                        <th class="p-3 text-left sticky left-0 bg-blue-900">ORÇAMENTO ANUAL</th>
+                    <tr class="bg-brand-purple text-white">
+                        <th class="p-3 text-left sticky left-0 bg-brand-purple">ORÇAMENTO ANUAL</th>
                         <th th:each="mes : ${meses}" class="p-3 text-right font-semibold" th:text="${mes}">Janeiro</th>
-                        <th class="p-3 text-right">TOTAL</th>
+                        <th class="p-3 text-right bg-pink-600">TOTAL</th>
                     </tr>
                 </thead>
                 <tbody th:each="grupo : ${orcamento.grupos()}">
-                    <tr class="bg-blue-200 text-blue-900 font-bold">
-                        <td class="p-3 sticky left-0 bg-blue-200" th:text="${grupo.titulo()}">ENTRADAS</td>
+                    <tr class="bg-purple-100 text-purple-900 font-bold">
+                        <td class="p-3 sticky left-0 bg-purple-100 shadow-[inset_4px_0_0_#ec4899]" th:text="${grupo.titulo()}">ENTRADAS</td>
                         <td th:attr="colspan=${meses.size() + 1}"></td>
                     </tr>
-                    <tr th:each="linha : ${grupo.linhas()}" class="border-b border-gray-200">
-                        <td class="p-3 sticky left-0 bg-white" th:text="${linha.categoria}">Salário</td>
+                    <tr th:each="linha : ${grupo.linhas()}" class="group border-b border-purple-100 hover:bg-pink-50">
+                        <td class="p-3 sticky left-0 bg-white group-hover:bg-pink-50" th:text="${linha.categoria}">Salário</td>
                         <td th:each="valor : ${linha.valores}" class="p-3 text-right"
                             th:classappend="${valor.signum() == 0} ? 'text-gray-400'"
                             th:text="${#numbers.formatDecimal(valor, 1, 'POINT', 2, 'COMMA')}">0,00</td>
-                        <td class="p-3 text-right font-bold bg-blue-50"
+                        <td class="p-3 text-right font-bold bg-pink-50 text-pink-700"
                             th:text="${#numbers.formatDecimal(linha.total, 1, 'POINT', 2, 'COMMA')}">0,00</td>
                     </tr>
                 </tbody>
