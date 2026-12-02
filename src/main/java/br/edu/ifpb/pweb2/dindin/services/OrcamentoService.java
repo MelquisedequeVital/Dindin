@@ -36,11 +36,27 @@ public class OrcamentoService {
         this.categoriaRepository = categoriaRepository;
     }
 
+    /** Orçamento de uma conta. */
     @Transactional(readOnly = true)
     public OrcamentoAnual gerar(Long contaId, int ano) {
-        List<SomaMensal> somas = transacaoRepository.somarPorCategoriaEMes(
-                contaId, LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31));
+        return montar(ano, transacaoRepository.somarPorCategoriaEMes(contaId, primeiroDia(ano), ultimoDia(ano)));
+    }
 
+    /** Orçamento geral: todas as contas do correntista somadas. */
+    @Transactional(readOnly = true)
+    public OrcamentoAnual gerarGeral(Long correntistaId, int ano) {
+        return montar(ano, transacaoRepository.somarTodasAsContas(correntistaId, primeiroDia(ano), ultimoDia(ano)));
+    }
+
+    private LocalDate primeiroDia(int ano) {
+        return LocalDate.of(ano, 1, 1);
+    }
+
+    private LocalDate ultimoDia(int ano) {
+        return LocalDate.of(ano, 12, 31);
+    }
+
+    private OrcamentoAnual montar(int ano, List<SomaMensal> somas) {
         Map<Long, List<SomaMensal>> somasPorCategoria = somas.stream()
                 .collect(Collectors.groupingBy(SomaMensal::getCategoriaId));
 
@@ -74,8 +90,17 @@ public class OrcamentoService {
 
     /** Anos do seletor, do mais novo para o mais antigo: os que têm transação, o corrente e o escolhido. */
     public Collection<Integer> listarAnos(Long contaId, int anoCorrente, int anoEscolhido) {
+        return juntarAnos(transacaoRepository.buscarAnosComTransacao(contaId), anoCorrente, anoEscolhido);
+    }
+
+    /** Igual ao de cima, para o orçamento geral. */
+    public Collection<Integer> listarAnosGeral(Long correntistaId, int anoCorrente, int anoEscolhido) {
+        return juntarAnos(transacaoRepository.buscarAnosDoCorrentista(correntistaId), anoCorrente, anoEscolhido);
+    }
+
+    private Collection<Integer> juntarAnos(List<Integer> anosComTransacao, int anoCorrente, int anoEscolhido) {
         TreeSet<Integer> anos = new TreeSet<>(Comparator.reverseOrder());
-        anos.addAll(transacaoRepository.buscarAnosComTransacao(contaId));
+        anos.addAll(anosComTransacao);
         anos.add(anoCorrente);
         anos.add(anoEscolhido);
         return anos;
