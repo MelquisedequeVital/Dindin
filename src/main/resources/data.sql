@@ -210,7 +210,32 @@ CROSS JOIN generate_series(0, 19) AS n
 WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
 ON CONFLICT (id) DO NOTHING;
 
--- 10. COMENTARIOS
+-- 10. UMA TRANSACAO EM CADA CATEGORIA QUE FICOU SEM NENHUMA, por conta e por ano (2025 e 2026)
+--     Cartão de crédito continua sem salário (categoria 1).
+--     id    = 200000 + (0 em 2025 | 10000 em 2026) + conta * 30 + categoria -> faixa fixa
+--     data  = entre janeiro e novembro do ano; valor = base da categoria * (1.00 a 1.45)
+INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id)
+SELECT
+    200000 + (ano - 2025) * 10000 + ct.id * 30 + cat.id,
+    make_date(ano, (1 + (cat.id * 5 + ct.id) % 11)::int, (1 + (cat.id * 3 + ct.id) % 28)::int),
+    cat.nome,
+    ROUND((ARRAY[5200, 35, 300, 450, 85, 110, 60, 90, 140, 650, 210,
+                 60, 120, 320, 180, 150, 230, 75, 500, 400, 800, 350]::numeric[])[cat.id]
+          * (1 + ((ct.id * 7 + cat.id * 3 + ano) % 10) / 20.0), 2),
+    ct.id,
+    cat.id
+FROM conta ct
+CROSS JOIN categoria cat
+CROSS JOIN generate_series(2025, 2026) AS ano
+WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+  AND cat.id BETWEEN 1 AND 22
+  AND NOT (ct.dtype = 'CartaoDeCredito' AND cat.id = 1)
+  AND NOT EXISTS (SELECT 1 FROM transacao t
+                  WHERE t.conta_id = ct.id AND t.categoria_id = cat.id
+                    AND t.data BETWEEN make_date(ano, 1, 1) AND make_date(ano, 12, 31))
+ON CONFLICT (id) DO NOTHING;
+
+-- 11. COMENTARIOS
 INSERT INTO comentario (id, texto, transacao_id) VALUES
 (1, 'Pagamento do salário referente ao mês de Janeiro', 1),
 (2, 'Almoço de negócios com clientes', 4),
