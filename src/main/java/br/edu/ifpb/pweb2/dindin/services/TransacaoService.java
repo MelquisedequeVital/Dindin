@@ -1,5 +1,6 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,10 @@ public class TransacaoService {
     public List<Transacao> findByConta(Conta conta) {
         return transacaoRepository.findByConta(conta);
 
+    }
+
+    public List<Transacao> findByContaNoPeriodo(Conta conta, LocalDate inicio, LocalDate fim) {
+        return transacaoRepository.findByContaAndDataBetweenOrderByDataAscIdAsc(conta, inicio, fim);
     }
  
     public void excluir(Long id) {

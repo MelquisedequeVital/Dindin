@@ -64,6 +64,28 @@
                 Nova Transação</a>
         </div>
 
+        <!-- UC07: filtro do período do extrato (padrão: mês corrente) -->
+        <form th:action="@{/contas/{id}(id=${conta.id})}" method="get"
+            class="bg-white border border-gray-300 rounded p-4 mb-4 flex flex-wrap items-end gap-3 text-sm">
+            <div>
+                <label class="block font-semibold mb-1">Data inicial</label>
+                <input type="date" name="dataInicio" th:value="${dataInicio}" required
+                    class="border border-gray-300 rounded p-1.5 focus:outline-none focus:border-brand-purple">
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">Data final</label>
+                <input type="date" name="dataFim" th:value="${dataFim}" required
+                    class="border border-gray-300 rounded p-1.5 focus:outline-none focus:border-brand-purple">
+            </div>
+            <button type="submit"
+                class="bg-brand-purple text-white px-4 py-2 rounded font-bold hover:bg-purple-700 transition">Filtrar</button>
+            <a th:href="@{/contas/{id}(id=${conta.id})}" class="text-brand-purple underline py-2">Mês atual</a>
+            <p class="text-gray-500 ml-auto py-2">
+                Período: <span class="font-semibold"
+                    th:text="${#temporals.format(dataInicio, 'dd/MM/yyyy')} + ' a ' + ${#temporals.format(dataFim, 'dd/MM/yyyy')}">01/01/2026 a 31/01/2026</span>
+            </p>
+        </form>
+
         <div class="bg-white border border-gray-300 rounded overflow-x-auto p-4">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -77,9 +99,20 @@
                     </tr>
                 </thead>
                 <tbody class="text-sm">
-                    <tr th:each="t : ${transacoes}" class="border-b border-gray-200 hover:bg-gray-50 align-top">
+                    <tr th:each="t : ${transacoes}" th:with="temComentario=${t.comentarios != null and !#lists.isEmpty(t.comentarios)}"
+                        class="border-b border-gray-200 align-top"
+                        th:classappend="${temComentario} ? 'bg-amber-50 hover:bg-amber-100 border-l-4 border-l-amber-400' : 'hover:bg-gray-50'">
                         <td class="p-3" th:text="${#temporals.format(t.data, 'dd/MM/yyyy')}">01/01</td>
-                        <td class="p-3 font-semibold" th:text="${t.descricao}">Desc</td>
+                        <td class="p-3 font-semibold">
+                            <span th:text="${t.descricao}">Desc</span>
+                            <!-- UC07: destaque com link para o texto do comentário -->
+                            <a th:if="${temComentario}" th:href="'#comentarios-' + ${t.id}"
+                                class="ml-1 inline-flex items-center gap-0.5 text-amber-600 hover:text-amber-800 text-xs font-bold align-middle"
+                                th:title="${#lists.size(t.comentarios)} + ' comentário(s)'">
+                                <span class="material-symbols-outlined text-base">chat</span>
+                                <span th:text="${#lists.size(t.comentarios)}">1</span>
+                            </a>
+                        </td>
                         <td class="p-3" th:text="${t.categoria != null ? t.categoria.nome : 'Sem Categoria'}">Cat</td>
                         <td class="p-3 font-bold"
                             th:classappend="${t.getMovimento() != null and t.getMovimento().name() == 'DEBITO' ? 'text-red-700' : 'text-green-700'}"
@@ -89,8 +122,8 @@
 
                         <td class="p-3 min-w-[220px]">
                             <!-- Comentários q já estavam cadastrados -->
-                            <div th:if="${t.comentarios != null and !#lists.isEmpty(t.comentarios)}"
-                                class="flex flex-col gap-1.5 mb-2">
+                            <div th:if="${temComentario}" th:id="'comentarios-' + ${t.id}"
+                                class="flex flex-col gap-1.5 mb-2 scroll-mt-4">
                                 <div th:each="c : ${t.comentarios}"
                                     class="flex items-center justify-between gap-1 bg-gray-50 border border-gray-200 px-2 py-1 rounded">
                                     <span th:text="${c.texto}" class="text-xs text-gray-700 font-medium break-all">Texto
@@ -133,7 +166,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(transacoes)}">
-                        <td colspan="6" class="p-4 text-center text-gray-500">Nenhuma transação cadastrada.</td>
+                        <td colspan="6" class="p-4 text-center text-gray-500">Nenhuma transação neste período.</td>
                     </tr>
                 </tbody>
             </table>
