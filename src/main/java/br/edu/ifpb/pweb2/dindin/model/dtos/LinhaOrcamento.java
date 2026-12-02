@@ -11,7 +11,7 @@ import lombok.Getter;
 @Getter
 public class LinhaOrcamento {
 
-    private static final int MESES_DO_ANO = 12;
+    public static final int MESES_DO_ANO = 12;
 
     private final String categoria;
 

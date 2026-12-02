@@ -18,6 +18,7 @@ import br.edu.ifpb.pweb2.dindin.model.Categoria;
 import br.edu.ifpb.pweb2.dindin.model.dtos.GrupoOrcamento;
 import br.edu.ifpb.pweb2.dindin.model.dtos.LinhaOrcamento;
 import br.edu.ifpb.pweb2.dindin.model.dtos.OrcamentoAnual;
+import br.edu.ifpb.pweb2.dindin.model.natureza.Natureza;
 import br.edu.ifpb.pweb2.dindin.repository.CategoriaRepository;
 import br.edu.ifpb.pweb2.dindin.repository.SomaMensal;
 import br.edu.ifpb.pweb2.dindin.repository.TransacaoRepository;
@@ -61,7 +62,7 @@ public class OrcamentoService {
                 .collect(Collectors.groupingBy(SomaMensal::getCategoriaId));
 
         // LinkedHashMap mantém as naturezas na ordem em que aparecem na consulta
-        Map<String, List<LinhaOrcamento>> linhasPorNatureza = new LinkedHashMap<>();
+        Map<String, GrupoOrcamento> grupoPorNatureza = new LinkedHashMap<>();
 
         for (Categoria categoria : categoriaRepository.findAll(ORDEM_DAS_LINHAS)) {
             List<SomaMensal> somasDaCategoria = somasPorCategoria.getOrDefault(categoria.getId(), List.of());
@@ -76,16 +77,14 @@ public class OrcamentoService {
                 linha.definirValor(soma.getMes(), soma.getTotal());
             }
 
-            linhasPorNatureza
-                    .computeIfAbsent(categoria.getNatureza().getNome(), nome -> new ArrayList<>())
-                    .add(linha);
+            Natureza natureza = categoria.getNatureza();
+            grupoPorNatureza
+                    .computeIfAbsent(natureza.getNome(),
+                            nome -> new GrupoOrcamento(tituloDoGrupo(nome), natureza, new ArrayList<>()))
+                    .linhas().add(linha);
         }
 
-        List<GrupoOrcamento> grupos = linhasPorNatureza.entrySet().stream()
-                .map(grupo -> new GrupoOrcamento(tituloDoGrupo(grupo.getKey()), grupo.getValue()))
-                .toList();
-
-        return new OrcamentoAnual(ano, somas.isEmpty(), grupos);
+        return new OrcamentoAnual(ano, somas.isEmpty(), List.copyOf(grupoPorNatureza.values()));
     }
 
     /** Anos do seletor, do mais novo para o mais antigo: os que têm transação, o corrente e o escolhido. */

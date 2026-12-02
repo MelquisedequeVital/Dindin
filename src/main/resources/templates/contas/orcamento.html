@@ -43,7 +43,7 @@
                     <tr class="bg-brand-purple text-white">
                         <th class="p-3 text-left sticky left-0 bg-brand-purple">ORÇAMENTO ANUAL</th>
                         <th th:each="mes : ${meses}" class="p-3 text-right font-semibold" th:text="${mes}">Janeiro</th>
-                        <th class="p-3 text-right bg-pink-600">TOTAL</th>
+                        <th class="p-3 text-right bg-purple-900">TOTAL</th>
                     </tr>
                 </thead>
                 <tbody th:each="grupo : ${orcamento.grupos()}">
@@ -56,12 +56,32 @@
                         <td th:each="valor : ${linha.valores}" class="p-3 text-right"
                             th:classappend="${valor.signum() == 0} ? 'text-gray-400'"
                             th:text="${#numbers.formatDecimal(valor, 1, 'POINT', 2, 'COMMA')}">0,00</td>
-                        <td class="p-3 text-right font-bold bg-pink-50 text-pink-700"
+                        <td class="p-3 text-right font-bold bg-purple-50 text-purple-900"
                             th:text="${#numbers.formatDecimal(linha.total, 1, 'POINT', 2, 'COMMA')}">0,00</td>
                     </tr>
+                    <tr class="bg-pink-100 text-purple-900 font-bold">
+                        <td class="p-3 sticky left-0 bg-pink-100" th:text="'Total de ' + ${#strings.toLowerCase(grupo.titulo())}">Total de entradas</td>
+                        <td th:each="valor : ${grupo.totaisPorMes()}" class="p-3 text-right"
+                            th:text="${#numbers.formatDecimal(valor, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                        <td class="p-3 text-right"
+                            th:text="${#numbers.formatDecimal(grupo.total(), 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                    </tr>
                 </tbody>
+                <!-- Saldo: verde quando sobra dinheiro, vermelho só quando falta -->
+                <tfoot>
+                    <tr class="bg-white border-t-2 border-brand-purple font-bold">
+                        <td class="p-3 sticky left-0 bg-white text-purple-900">SALDO</td>
+                        <td th:each="valor : ${orcamento.saldosPorMes()}" class="p-3 text-right"
+                            th:classappend="${valor.signum() > 0 ? 'text-green-600' : (valor.signum() < 0 ? 'text-red-500' : 'text-gray-400')}"
+                            th:text="${#numbers.formatDecimal(valor, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                        <td class="p-3 text-right bg-purple-50" th:with="saldo=${orcamento.saldoDoAno()}"
+                            th:classappend="${saldo.signum() > 0 ? 'text-green-600' : (saldo.signum() < 0 ? 'text-red-500' : 'text-gray-400')}"
+                            th:text="${#numbers.formatDecimal(saldo, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
+        <p th:unless="${orcamento.vazio()}" class="text-xs text-gray-500 mt-2">Saldo = entradas - saídas - investimentos</p>
     </main>
 </body>
 
