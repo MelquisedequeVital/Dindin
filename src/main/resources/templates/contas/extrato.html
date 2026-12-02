@@ -59,9 +59,14 @@
                 </p>
             </div>
 
-            <a th:href="@{/transacoes/nova/{contaId}(contaId=${conta.id})}"
-                class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700 transition">+
-                Nova Transação</a>
+            <div class="flex flex-wrap justify-end gap-2">
+                <a th:href="@{/contas/{id}/orcamento(id=${conta.id})}"
+                    class="bg-white text-brand-purple border border-brand-purple px-4 py-2 rounded font-bold text-sm hover:bg-purple-50 transition">Orçamento
+                    Anual</a>
+                <a th:href="@{/transacoes/nova/{contaId}(contaId=${conta.id})}"
+                    class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700 transition">+
+                    Nova Transação</a>
+            </div>
         </div>
 
         <form th:replace="~{fragments/paging :: pageSize('/contas/' + ${conta.id}, ${navPage})}"></form>
