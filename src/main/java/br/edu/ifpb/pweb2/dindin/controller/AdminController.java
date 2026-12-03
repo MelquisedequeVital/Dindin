@@ -86,6 +86,40 @@ public class AdminController {
         return "redirect:/admin/correntistas";
     }
 
+    @PostMapping("/correntistas/{id}/bloquear")
+    public String bloquearCorrentista(@PathVariable("id") Long id,
+            @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
+            @RequestParam(defaultValue = Paginacao.TAMANHO_PADRAO_PARAM) int size,
+            RedirectAttributes attr) {
+        try {
+            usuarioService.bloquear(id);
+            attr.addFlashAttribute("mensagemSucesso", "Correntista bloqueado com sucesso.");
+        } catch (IllegalStateException e) {
+            attr.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        // volta para a mesma página da lista
+        attr.addAttribute("page", page);
+        attr.addAttribute("size", size);
+        return "redirect:/admin/correntistas";
+    }
+
+    @PostMapping("/correntistas/{id}/desbloquear")
+    public String desbloquearCorrentista(@PathVariable("id") Long id,
+            @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
+            @RequestParam(defaultValue = Paginacao.TAMANHO_PADRAO_PARAM) int size,
+            RedirectAttributes attr) {
+        try {
+            usuarioService.desbloquear(id);
+            attr.addFlashAttribute("mensagemSucesso", "Correntista desbloqueado com sucesso.");
+        } catch (IllegalStateException e) {
+            attr.addFlashAttribute("mensagemErro", e.getMessage());
+        }
+        // volta para a mesma página da lista
+        attr.addAttribute("page", page);
+        attr.addAttribute("size", size);
+        return "redirect:/admin/correntistas";
+    }
+
     @GetMapping("correntista/{id}/contas")
     public String acessarContadeCorrentista(@PathVariable("id") Long idCorrentista, Model model,
             @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
