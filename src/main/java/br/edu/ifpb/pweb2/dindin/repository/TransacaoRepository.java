@@ -20,8 +20,6 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
     Page<Transacao> findByContaAndDataBetween(Conta conta, LocalDate inicio, LocalDate fim, Pageable pageable);
 
-    boolean existsByCategoriaId(Long categoriaId);
-
     boolean existsByIdAndContaCorrentistaUserUsername(Long id, String username);
 
     /** Soma as transações da conta no período, agrupadas por categoria e mês. */

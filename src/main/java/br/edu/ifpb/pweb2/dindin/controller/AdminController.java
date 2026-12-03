@@ -189,18 +189,4 @@ public class AdminController {
         return "redirect:/admin/categorias";
     }
 
-    @PostMapping("/categorias/{id}/excluir")
-    public String excluirCategoria(@PathVariable("id") Long id, RedirectAttributes attr){
-        try {
-            categoriaService.excluir(id);
-            attr.addFlashAttribute("mensagemSucesso", "Categoria excluída com sucesso.");
-        } catch (IllegalStateException e) {
-            attr.addFlashAttribute("mensagemErro", e.getMessage());
-        }
-        return "redirect:/admin/categorias";
-    }
-
-
-
-    
 }
