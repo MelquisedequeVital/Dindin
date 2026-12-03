@@ -9,6 +9,10 @@
             <a th:href="@{/admin/correntistas/novo}" class="bg-brand-purple hover:bg-purple-700 text-white px-4 py-2 rounded font-bold text-sm">+ Novo Correntista</a>
         </div>
 
+        <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
+
+        <form th:replace="~{fragments/paging :: pageSize('/admin/correntistas', ${navPage})}"></form>
+
         <div class="bg-white border border-gray-300 rounded p-4 overflow-x-auto shadow-sm">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -29,12 +33,13 @@
                             <a th:href="@{/admin/correntista/{id}/contas(id=${cor.id})}" class="text-brand-purple hover:underline font-bold">Ver Contas</a>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(correntistas)}">
+                    <tr th:if="${correntistas.empty}">
                         <td colspan="4" class="p-4 text-center text-gray-500">Nenhum correntista encontrado.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <nav th:replace="~{fragments/paging :: paginator('/admin/correntistas', ${navPage})}"></nav>
     </main>
 </body>
 </html>

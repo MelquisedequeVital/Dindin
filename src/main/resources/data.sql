@@ -78,7 +78,7 @@ INSERT INTO categoria (id, nome, natureza_id, ativo, ordem) VALUES
 (22, 'Aporte Previdência', 3, true, 4)
 ON CONFLICT (id) DO NOTHING;
 
--- 4. CONTAS / CARTOES DE CREDITO (Inclusão das colunas tipo_conta e bloqueado)
+-- 5. CONTAS / CARTOES DE CREDITO (escritas à mão)
 INSERT INTO conta (dtype, id, numero, descricao, tipo_conta, correntista_id, dia_fechamento, limite_credito) VALUES
 ('Conta', 1, '1001', 'Conta Principal - Melquisedeque', 'CORRENTE', 1, null, null),
 ('CartaoDeCredito', 2, '1002', 'Cartão Nubank - Melquisedeque', 'CREDITO', 1, 5, 8000.00),
@@ -92,7 +92,32 @@ INSERT INTO conta (dtype, id, numero, descricao, tipo_conta, correntista_id, dia
 ('CartaoDeCredito', 10, '1010', 'Cartão C6 - Murilo', 'CREDITO', 8, 20, 12000.00)
 ON CONFLICT (id) DO NOTHING;
 
--- 6. TRANSACOES
+-- 6. CONTAS GERADAS: completa até 10 contas para CADA correntista (100 contas no total)
+--    generate_series(1, 10) cria k = 1..10 e o CROSS JOIN repete isso para cada correntista.
+--    O WHERE pula os k que já são cobertos pelas contas escritas à mão (ids 1..10).
+--    Ex.: o Fred já tem 2 contas, então só são gerados k = 3..10 (8 contas).
+--    id     = 100 + (correntista - 1) * 10 + k  -> faixa fixa 101..200 (rodar de novo cai no ON CONFLICT)
+--    numero = 1000 + id                         -> 1101..1200 (mesmo padrão das contas manuais)
+--    k = 3 e k = 7 viram cartões de crédito; o resto é conta corrente.
+INSERT INTO conta (dtype, id, numero, descricao, tipo_conta, correntista_id, dia_fechamento, limite_credito)
+SELECT
+    CASE WHEN k IN (3, 7) THEN 'CartaoDeCredito' ELSE 'Conta' END,
+    100 + (c.id - 1) * 10 + k,
+    (1000 + 100 + (c.id - 1) * 10 + k)::text,
+    (ARRAY['Conta Nubank', 'Conta Itaú', 'Cartão Inter', 'Conta Bradesco', 'Poupança Caixa',
+           'Conta Santander', 'Cartão C6', 'Conta Banco do Brasil', 'Conta BTG', 'Conta Sicredi'])[k]
+        || ' - ' || c.nome,
+    CASE WHEN k IN (3, 7) THEN 'CREDITO' ELSE 'CORRENTE' END,
+    c.id,
+    CASE WHEN k IN (3, 7) THEN 5 + k ELSE NULL END,
+    CASE WHEN k IN (3, 7) THEN 2000.00 + k * 1000 ELSE NULL END
+FROM correntista c
+CROSS JOIN generate_series(1, 10) AS k
+WHERE c.id BETWEEN 1 AND 10
+  AND k > (SELECT count(*) FROM conta m WHERE m.correntista_id = c.id AND m.id <= 10)
+ON CONFLICT (id) DO NOTHING;
+
+-- 7. TRANSACOES (escritas à mão)
 INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id) VALUES
 -- Transações do Administrador Melquisedeque (Conta 1 e Cartão 2)
 (1, '2025-01-05', 'Salário Executivo', 12500.00, 1, 1),
@@ -125,7 +150,92 @@ INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id) VALUE
 (22, '2025-01-21', 'Fatura Telemóvel', 110.00, 10, 12)
 ON CONFLICT (id) DO NOTHING;
 
--- 7. COMENTARIOS
+-- 8. TRANSACOES GERADAS DE 2025: completa até 20 transações para CADA conta (2000 transações no total)
+--    n = 0..19 escolhe descrição, categoria e valor base nos arrays abaixo (posição n + 1).
+--    O WHERE pula os n que já são cobertos pelas transações escritas à mão (ids 1..22).
+--    Ex.: a Conta 5 do Fred já tem 6, então só são gerados n = 6..19 (14 transações).
+--    id    = 1000 + conta * 20 + n         -> faixa fixa 1020..5019 (sem colidir com 1..22)
+--    data  = 03/01/2025 + n * 9 dias        -> espalha de janeiro a junho de 2025
+--    valor = base * (1.00 a 1.45)           -> varia de conta para conta, sempre com 2 casas
+--    Cartão de crédito não recebe salário: n = 0 e n = 10 viram "Pagamento da Fatura" (Outras Entradas).
+INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id)
+SELECT
+    1000 + ct.id * 20 + n,
+    DATE '2025-01-03' + (n * 9 + ct.id % 5)::int,   -- date + int (id é bigint, precisa do cast)
+    CASE WHEN ct.dtype = 'CartaoDeCredito' AND n IN (0, 10) THEN 'Pagamento da Fatura'
+         ELSE (ARRAY['Salário', 'Supermercado', 'Conta de Energia', 'Internet', 'Aporte Reserva Emergência',
+                     'Academia', 'Farmácia', 'Uber', 'Condomínio', 'Cashback',
+                     'Salário', 'Feira', 'Plano de Celular', 'Restaurante', 'Aporte Tesouro Direto',
+                     'Roupas', 'Curso Online', 'Utensílios para Casa', 'Aporte Ações', 'Resgate CDB'])[n + 1]
+    END,
+    ROUND((ARRAY[5200, 640, 210, 120, 800, 110, 85, 60, 650, 35,
+                 5200, 180, 60, 140, 500, 320, 90, 150, 400, 300]::numeric[])[n + 1]
+          * (1 + ((ct.id * 7 + n * 3) % 10) / 20.0), 2),
+    ct.id,
+    CASE WHEN ct.dtype = 'CartaoDeCredito' AND n IN (0, 10) THEN 4
+         ELSE (ARRAY[1, 15, 11, 13, 21, 6, 5, 7, 10, 2,
+                     1, 15, 12, 9, 19, 14, 8, 16, 20, 3])[n + 1]
+    END
+FROM conta ct
+CROSS JOIN generate_series(0, 19) AS n
+WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+  AND n >= (SELECT count(*) FROM transacao m WHERE m.conta_id = ct.id AND m.id <= 22)
+ON CONFLICT (id) DO NOTHING;
+
+-- 9. TRANSACOES GERADAS DE 2026: 20 transações para CADA conta (mais 2000 no total)
+--    Mesma lógica do bloco 8, mudando:
+--    id    = 100000 + conta * 20 + n        -> faixa fixa 100020..104019 (longe das transações criadas pela tela)
+--    data  = 03/01/2026 + n * 17 dias       -> espalha de janeiro a novembro de 2026
+--    valor = base * (1.00 a 1.45)           -> variação diferente da de 2025
+INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id)
+SELECT
+    100000 + ct.id * 20 + n,
+    DATE '2026-01-03' + (n * 17 + ct.id % 5)::int,   -- date + int (id é bigint, precisa do cast)
+    CASE WHEN ct.dtype = 'CartaoDeCredito' AND n IN (0, 10) THEN 'Pagamento da Fatura'
+         ELSE (ARRAY['Salário', 'Supermercado', 'Conta de Energia', 'Internet', 'Aporte Reserva Emergência',
+                     'Academia', 'Farmácia', 'Uber', 'Condomínio', 'Cashback',
+                     'Salário', 'Feira', 'Plano de Celular', 'Restaurante', 'Aporte Tesouro Direto',
+                     'Roupas', 'Curso Online', 'Utensílios para Casa', 'Aporte Ações', 'Resgate CDB'])[n + 1]
+    END,
+    ROUND((ARRAY[5200, 640, 210, 120, 800, 110, 85, 60, 650, 35,
+                 5200, 180, 60, 140, 500, 320, 90, 150, 400, 300]::numeric[])[n + 1]
+          * (1 + ((ct.id * 3 + n * 7) % 10) / 20.0), 2),
+    ct.id,
+    CASE WHEN ct.dtype = 'CartaoDeCredito' AND n IN (0, 10) THEN 4
+         ELSE (ARRAY[1, 15, 11, 13, 21, 6, 5, 7, 10, 2,
+                     1, 15, 12, 9, 19, 14, 8, 16, 20, 3])[n + 1]
+    END
+FROM conta ct
+CROSS JOIN generate_series(0, 19) AS n
+WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+ON CONFLICT (id) DO NOTHING;
+
+-- 10. UMA TRANSACAO EM CADA CATEGORIA QUE FICOU SEM NENHUMA, por conta e por ano (2025 e 2026)
+--     Cartão de crédito continua sem salário (categoria 1).
+--     id    = 200000 + (0 em 2025 | 10000 em 2026) + conta * 30 + categoria -> faixa fixa
+--     data  = entre janeiro e novembro do ano; valor = base da categoria * (1.00 a 1.45)
+INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id)
+SELECT
+    200000 + (ano - 2025) * 10000 + ct.id * 30 + cat.id,
+    make_date(ano, (1 + (cat.id * 5 + ct.id) % 11)::int, (1 + (cat.id * 3 + ct.id) % 28)::int),
+    cat.nome,
+    ROUND((ARRAY[5200, 35, 300, 450, 85, 110, 60, 90, 140, 650, 210,
+                 60, 120, 320, 180, 150, 230, 75, 500, 400, 800, 350]::numeric[])[cat.id]
+          * (1 + ((ct.id * 7 + cat.id * 3 + ano) % 10) / 20.0), 2),
+    ct.id,
+    cat.id
+FROM conta ct
+CROSS JOIN categoria cat
+CROSS JOIN generate_series(2025, 2026) AS ano
+WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+  AND cat.id BETWEEN 1 AND 22
+  AND NOT (ct.dtype = 'CartaoDeCredito' AND cat.id = 1)
+  AND NOT EXISTS (SELECT 1 FROM transacao t
+                  WHERE t.conta_id = ct.id AND t.categoria_id = cat.id
+                    AND t.data BETWEEN make_date(ano, 1, 1) AND make_date(ano, 12, 31))
+ON CONFLICT (id) DO NOTHING;
+
+-- 11. COMENTARIOS
 INSERT INTO comentario (id, texto, transacao_id) VALUES
 (1, 'Pagamento do salário referente ao mês de Janeiro', 1),
 (2, 'Almoço de negócios com clientes', 4),

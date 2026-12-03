@@ -3,13 +3,16 @@ package br.edu.ifpb.pweb2.dindin.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import br.edu.ifpb.pweb2.dindin.model.Correntista;
+import br.edu.ifpb.pweb2.dindin.model.dtos.CorrentistaForm;
 import br.edu.ifpb.pweb2.dindin.model.enums.Role;
 import br.edu.ifpb.pweb2.dindin.services.UsuarioService;
+import jakarta.validation.Valid;
 
 @Controller
 public class AuthController {
@@ -22,23 +25,31 @@ public class AuthController {
         return "auth/form";
     }
 
-
     @GetMapping("/cadastro")
-    public String getCadastroForm(Correntista usuario, Model model){
-        model.addAttribute("usuario", new Correntista());
+    public String getCadastroForm(Model model) {
+        model.addAttribute("correntistaForm", new CorrentistaForm());
         return "auth/cadastro";
     }
 
     @PostMapping("/cadastro")
-    public String cadastrar(Correntista usuario, String username, String password,
-                        RedirectAttributes redirectAttributes){
-        if(usuarioService.usuarioJaExiste(username)) {
-            redirectAttributes.addFlashAttribute("mensagemErro","Esse email já está em uso.");
-            return "redirect:/cadastro";
+    public String cadastrar(@Valid @ModelAttribute("correntistaForm") CorrentistaForm form,
+            BindingResult result, // tem que vir LOGO depois do objeto validado
+            RedirectAttributes redirectAttributes) {
+
+        // Regra que depende do banco: não dá para ser anotação simples, então o
+        // controller registra o erro no campo, igual a um erro de validação comum.
+        if (!result.hasFieldErrors("username") && usuarioService.usuarioJaExiste(form.getUsername().trim())) {
+            result.rejectValue("username", "username.duplicado", "Esse email já está em uso.");
         }
 
-        usuarioService.cadastrar(usuario,username, password, Role.ROLE_CORRENTISTA);
-        redirectAttributes.addFlashAttribute("mensagemSucesso","Cadastro realizado com sucesso!");
+        if (result.hasErrors()) {
+            // Sem redirect: nada mudou no sistema, e o forward mantém os erros e o que foi digitado.
+            return "auth/cadastro";
+        }
+
+        // A role vem daqui, nunca do formulário: cadastro público é sempre correntista.
+        usuarioService.cadastrar(form, Role.ROLE_CORRENTISTA);
+        redirectAttributes.addFlashAttribute("mensagemSucesso", "Cadastro realizado com sucesso!");
         return "redirect:/login";
     }
 }

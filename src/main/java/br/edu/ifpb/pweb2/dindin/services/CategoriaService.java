@@ -3,6 +3,8 @@ package br.edu.ifpb.pweb2.dindin.services;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,8 +36,8 @@ public class CategoriaService {
         return categoriaRepository.findAll();
     }
 
-    public List<Categoria> findAllOrdenadas(){
-        return categoriaRepository.findAllByOrderByNaturezaIdAscOrdemAsc();
+    public Page<Categoria> findAll(Pageable pageable){
+        return categoriaRepository.findAll(pageable);
     }
 
     public Optional<Categoria> findById(Long id){

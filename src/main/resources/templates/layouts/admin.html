@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/*
     Layout das telas do administrador.
-    Parâmetros: titulo (obrigatório), linkPainel e menuSair (opcionais, padrão true,
+    Parâmetros: titulo (obrigatório), linkPainel, linkCategorias e menuSair (opcionais, padrão true,
     repassados para o fragment fragments/header :: cabecalhoAdmin)
     Uso: <html layout:decorate="~{layouts/admin(titulo='Admin Correntistas', linkPainel=false)}">
 */-->
@@ -11,7 +11,7 @@
 
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
 
-    <header th:replace="~{fragments/header :: cabecalhoAdmin(linkPainel=${linkPainel}, menuSair=${menuSair})}"></header>
+    <header th:replace="~{fragments/header :: cabecalhoAdmin(linkPainel=${linkPainel}, linkCategorias=${linkCategorias}, menuSair=${menuSair})}"></header>
 
     <main layout:fragment="conteudo"></main>
 

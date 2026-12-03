@@ -7,47 +7,52 @@
     <main layout:fragment="conteudo" class="max-w-sm mx-auto p-6 mt-6">
         <a th:href="@{/contas}" class="text-brand-purple underline text-sm mb-4 inline-block">&larr; Voltar</a>
 
-        <div th:if="${mensagemContaInvalida}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm"
-            th:text="${mensagemContaInvalida}"></div>
-
         <div class="bg-white border border-gray-300 rounded p-6 shadow-sm">
             <h1 class="text-2xl font-bold mb-4 text-center">Nova Conta</h1>
 
-            <form th:action="@{/contas}" th:object="${contaForm}" method="post" class="flex flex-col gap-4">
+            <form th:action="@{/contas}" th:object="${contaForm}" method="post" class="flex flex-col gap-4" novalidate>
 
                 <div>
                     <label class="block font-semibold mb-1 text-sm">Tipo de Conta</label>
                     <select id="selectTipoConta" th:field="*{tipoConta}" onchange="toggleCamposCredito()"
+                        th:errorclass="'border-red-500 bg-red-50'"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:border-brand-purple outline-none bg-white">
                         <option value="CORRENTE">Conta Débito / Comum</option>
                         <option value="CREDITO">Cartão de Crédito</option>
                     </select>
+                    <p th:if="${#fields.hasErrors('tipoConta')}" th:errors="*{tipoConta}" class="text-red-600 text-xs mt-1"></p>
                 </div>
 
                 <div>
                     <label class="block font-semibold mb-1 text-sm">Número da Conta</label>
-                    <input type="text" th:field="*{numero}" required
+                    <input type="text" th:field="*{numero}" required maxlength="6" th:errorclass="'border-red-500 bg-red-50'"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:border-brand-purple outline-none">
+                    <p th:if="${#fields.hasErrors('numero')}" th:errors="*{numero}" class="text-red-600 text-xs mt-1"></p>
                 </div>
 
                 <div>
                     <label class="block font-semibold mb-1 text-sm">Nome / Banco</label>
-                    <input type="text" th:field="*{descricao}" required
+                    <input type="text" th:field="*{descricao}" required th:errorclass="'border-red-500 bg-red-50'"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:border-brand-purple outline-none">
+                    <p th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}" class="text-red-600 text-xs mt-1"></p>
                 </div>
 
                 <div id="camposCredito" class="hidden flex flex-col gap-4 border-t border-gray-200 pt-3">
                     <div>
                         <label class="block font-semibold mb-1 text-sm text-purple-900">Limite do Cartão (R$)</label>
                         <input type="number" step="0.01" th:field="*{limiteCredito}" placeholder="Ex: 2500.00"
+                            th:errorclass="'border-red-500 bg-red-50'"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:border-brand-purple outline-none">
+                        <p th:if="${#fields.hasErrors('limiteCredito')}" th:errors="*{limiteCredito}" class="text-red-600 text-xs mt-1"></p>
                     </div>
 
                     <div>
                         <label class="block font-semibold mb-1 text-sm text-purple-900">Dia de Fechamento da
                             Fatura</label>
                         <input type="number" min="1" max="31" th:field="*{diaFechamento}" placeholder="Ex: 10"
+                            th:errorclass="'border-red-500 bg-red-50'"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:border-brand-purple outline-none">
+                        <p th:if="${#fields.hasErrors('diaFechamento')}" th:errors="*{diaFechamento}" class="text-red-600 text-xs mt-1"></p>
                     </div>
                 </div>
 

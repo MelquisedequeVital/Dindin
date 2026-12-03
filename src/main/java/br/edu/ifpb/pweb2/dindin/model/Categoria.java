@@ -12,6 +12,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Entity
@@ -21,12 +25,18 @@ public class Categoria {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotBlank(message = "Campo obrigatório!")
+    @Size(max = 50, message = "O nome deve ter no máximo 50 caracteres")
     private String nome;
-    
+
+    @NotNull(message = "Selecione a natureza")
     @ManyToOne
     @JoinColumn(name = "natureza_id")
     private Natureza natureza;
     private Boolean ativo = true;
+
+    @Min(value = 1, message = "A ordem deve ser maior ou igual a 1")
     private Integer ordem;
 
     public Categoria() {

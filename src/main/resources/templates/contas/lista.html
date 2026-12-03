@@ -4,7 +4,11 @@
 
 <body>
 
-    <main layout:fragment="conteudo" class="max-w-4xl mx-auto p-6">
+    <!-- caminho: a mesma página serve /contas (correntista) e /admin/correntista/{id}/contas (admin) -->
+    <main layout:fragment="conteudo" class="max-w-4xl mx-auto p-6"
+        th:with="caminho=${usuarioSendoVisualizado != null
+                    ? '/admin/correntista/' + usuarioSendoVisualizado.id + '/contas'
+                    : '/contas'}">
         <div class="flex justify-between items-center mb-6">
             <h1 class="text-2xl font-bold"
                 th:text="${usuarioSendoVisualizado != null} ? 'Contas de ' + ${usuarioSendoVisualizado.nome} : 'Minhas Contas'">
@@ -13,6 +17,11 @@
             <a th:href="@{/contas/nova}" class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm">+ Nova
                 Conta</a>
         </div>
+
+        <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
+        <div th:if="${mensagemErro}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemErro}"></div>
+
+        <form th:replace="~{fragments/paging :: pageSize(${caminho}, ${navPage})}"></form>
 
         <div class="bg-white border border-gray-300 rounded p-4">
             <ul class="divide-y divide-gray-200">
@@ -49,6 +58,7 @@
             </ul>
             <p th:if="${contas == null or contas.empty}" class="text-gray-500 py-4">Nenhuma conta cadastrada.</p>
         </div>
+        <nav th:replace="~{fragments/paging :: paginator(${caminho}, ${navPage})}"></nav>
     </main>
 </body>
 

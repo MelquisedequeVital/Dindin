@@ -1,9 +1,10 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import br.edu.ifpb.pweb2.dindin.mapper.ContaMapper;
@@ -21,8 +22,8 @@ public class ContaService {
     @Autowired 
     private ContaMapper contaMapper;
 
-    public List<Conta> findByCorrentista(Correntista correntista){
-        return contaRepository.findByCorrentista(correntista);
+    public Page<Conta> findByCorrentista(Correntista correntista, Pageable pageable){
+        return contaRepository.findByCorrentista(correntista, pageable);
     }
 
     public Optional<Conta> findById(Long id){
@@ -33,14 +34,17 @@ public class ContaService {
         contaRepository.save(conta);
     }
 
-    public boolean contaJaExiste(String numero, Long correntistaId){
-        Optional<Conta> contaEncontrada = contaRepository.findByNumeroAndCorrentistaId(numero, correntistaId);
-
-        return contaEncontrada.isPresent();
+    /*
+     * A coluna conta.numero é UNIQUE na tabela inteira, então a checagem precisa ser
+     * global: antes só olhava as contas do próprio correntista, e um número que outro
+     * correntista já usava passava aqui e estourava erro de constraint no banco.
+     */
+    public boolean numeroJaExiste(String numero){
+        return contaRepository.findByNumero(numero).isPresent();
     }
 
-    public List<Conta> findByCorrentistaId(Long id){
-        return contaRepository.findByCorrentistaId(id);
+    public Page<Conta> findByCorrentistaId(Long id, Pageable pageable){
+        return contaRepository.findByCorrentistaId(id, pageable);
     }
 
     public void deleteById(Long id){

@@ -32,6 +32,12 @@ public class ComentarioController {
             redirectAttributes.addFlashAttribute("mensagemErro","O comentário não pode ser vazio.");
             return "redirect:/contas/" + contaId;
         }
+
+        // a coluna texto é varchar(255): sem isso, um texto maior estoura erro no banco
+        if (texto.trim().length() > 255){
+            redirectAttributes.addFlashAttribute("mensagemErro","O comentário deve ter no máximo 255 caracteres.");
+            return "redirect:/contas/" + contaId;
+        }
         // pra verificar se transação existe mesmo
         Optional<Transacao> optTransacao = transacaoService.findById(transacaoId);
         if (optTransacao.isEmpty()){

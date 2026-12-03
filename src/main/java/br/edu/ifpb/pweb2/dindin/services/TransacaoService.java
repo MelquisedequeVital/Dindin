@@ -1,9 +1,10 @@
 package br.edu.ifpb.pweb2.dindin.services;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import br.edu.ifpb.pweb2.dindin.model.Conta;
@@ -27,13 +28,12 @@ public class TransacaoService {
         return transacaoRepository.findById(id);
     }
 
-    public List<Transacao> findByConta(Conta conta) {
-        return transacaoRepository.findByConta(conta);
-
+    public Page<Transacao> findByConta(Conta conta, Pageable pageable) {
+        return transacaoRepository.findByConta(conta, pageable);
     }
 
-    public List<Transacao> findByContaNoPeriodo(Conta conta, LocalDate inicio, LocalDate fim) {
-        return transacaoRepository.findByContaAndDataBetweenOrderByDataAscIdAsc(conta, inicio, fim);
+    public Page<Transacao> findByContaNoPeriodo(Conta conta, LocalDate inicio, LocalDate fim, Pageable pageable) {
+        return transacaoRepository.findByContaAndDataBetween(conta, inicio, fim, pageable);
     }
  
     public void excluir(Long id) {

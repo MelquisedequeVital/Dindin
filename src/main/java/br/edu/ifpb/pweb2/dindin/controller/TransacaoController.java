@@ -3,6 +3,7 @@ package br.edu.ifpb.pweb2.dindin.controller;
 import java.util.Optional;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import br.edu.ifpb.pweb2.dindin.model.Transacao;
 import br.edu.ifpb.pweb2.dindin.services.CategoriaService;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
+import jakarta.validation.Valid;
 
 @Controller 
 @RequestMapping("/transacoes")
@@ -62,8 +64,30 @@ public class TransacaoController {
     }
 
     @PostMapping ("/salvar")
-    public String salvarTransacao(@ModelAttribute("transacao") Transacao transacao, 
-    @RequestParam(value= "novoComentario", required = false) String novoComentario, RedirectAttributes redirectAttributes){
+    public String salvarTransacao(@Valid @ModelAttribute("transacao") Transacao transacao, BindingResult result,
+    @RequestParam(value= "novoComentario", required = false) String novoComentario,
+    Model model, RedirectAttributes redirectAttributes){
+
+        /*
+         * O <select> manda "categoria.id". Com "-- Selecione --" o Spring cria uma Categoria
+         * com id null, então um @NotNull no campo não pegaria: checamos aqui, inclusive se
+         * o id enviado existe de verdade.
+         */
+        if (transacao.getCategoria() == null || transacao.getCategoria().getId() == null) {
+            result.rejectValue("categoria.id", "categoria.obrigatoria", "Selecione uma categoria");
+        } else if (categoriaService.findById(transacao.getCategoria().getId()).isEmpty()) {
+            result.rejectValue("categoria.id", "categoria.invalida", "Categoria inválida");
+        }
+
+        // novoComentario não é campo de Transacao, por isso o erro vai para o model separado.
+        if (novoComentario != null && novoComentario.trim().length() > 255) {
+            model.addAttribute("erroNovoComentario", "O comentário deve ter no máximo 255 caracteres");
+        }
+
+        if (result.hasErrors() || model.containsAttribute("erroNovoComentario")) {
+            model.addAttribute("categorias", categoriaService.findAllAtivas());
+            return "transacoes/form";
+        }
        
         if (transacao.getComentarios() != null){
             for (Comentario c : transacao.getComentarios()){

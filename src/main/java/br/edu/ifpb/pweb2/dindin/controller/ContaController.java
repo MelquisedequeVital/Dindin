@@ -2,14 +2,20 @@ package br.edu.ifpb.pweb2.dindin.controller;
 
 import java.security.Principal;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,15 +24,27 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifpb.pweb2.dindin.model.Conta;
 import br.edu.ifpb.pweb2.dindin.model.Correntista;
+import br.edu.ifpb.pweb2.dindin.model.Transacao;
 import br.edu.ifpb.pweb2.dindin.model.dtos.ContaForm;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
+import br.edu.ifpb.pweb2.dindin.services.OrcamentoService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
 import br.edu.ifpb.pweb2.dindin.services.UsuarioService;
+import br.edu.ifpb.pweb2.dindin.ui.NavPageBuilder;
+import br.edu.ifpb.pweb2.dindin.ui.Paginacao;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/contas")
 public class ContaController {
+
+    // Limites do ano aceito na URL do orçamento
+    private static final int ANO_MINIMO = 1900;
+    private static final int ANO_MAXIMO = 2100;
+
+    private static final List<String> MESES = List.of("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+            "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro");
 
     @Autowired
     private ContaService contaService;
@@ -37,11 +55,20 @@ public class ContaController {
     @Autowired 
     private UsuarioService usuarioService;
 
+    @Autowired
+    private OrcamentoService orcamentoService;
+
     @GetMapping
-    public String listaContas(Principal principal, Model model) {
+    public String listaContas(Principal principal, Model model,
+            @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
+            @RequestParam(defaultValue = Paginacao.TAMANHO_PADRAO_PARAM) int size) {
         Correntista correntista = usuarioService.findByUsername(principal.getName());
-        List<Conta> listaContas = contaService.findByCorrentista(correntista);
-        model.addAttribute("contas", listaContas);
+
+        Pageable paging = Paginacao.pageable(page, size, Sort.by("descricao"));
+        Page<Conta> pageContas = contaService.findByCorrentista(correntista, paging);
+
+        model.addAttribute("contas", pageContas);
+        model.addAttribute("navPage", NavPageBuilder.newNavPage(pageContas));
         return "contas/lista";
     }
 
@@ -55,6 +82,8 @@ public class ContaController {
     public String extratoConta(@PathVariable("id") Long id,
             @RequestParam(name = "dataInicio", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(name = "dataFim", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            @RequestParam(defaultValue = Paginacao.PAGINA_PADRAO_PARAM) int page,
+            @RequestParam(defaultValue = Paginacao.TAMANHO_PADRAO_PARAM) int size,
             Model model, RedirectAttributes redirectAttributes) {
         Optional<Conta> optConta = contaService.findById(id);
         if (optConta.isEmpty()) {
@@ -81,27 +110,83 @@ public class ContaController {
         model.addAttribute("valorTotalGasto", optConta.get().calcularSaldo());
         model.addAttribute("dataInicio", dataInicio);
         model.addAttribute("dataFim", dataFim);
-        model.addAttribute("transacoes", transacaoService.findByContaNoPeriodo(conta, dataInicio, dataFim));
+        // Mais recentes primeiro; o id desempata transações do mesmo dia (ordem estável entre páginas).
+        Pageable paging = Paginacao.pageable(page, size,
+                Sort.by(Sort.Order.desc("data"), Sort.Order.desc("id")));
+        Page<Transacao> pageTransacoes = transacaoService.findByContaNoPeriodo(conta, dataInicio, dataFim, paging);
+        model.addAttribute("transacoes", pageTransacoes);
+        model.addAttribute("navPage", NavPageBuilder.newNavPage(pageTransacoes));
         model.addAttribute("valorInvestido", optConta.get().calcularTotalInvestido());
         return "contas/extrato";
     }
 
-    @PostMapping
-    public String addConta(Principal principal, ContaForm contaForm, RedirectAttributes attr) {
+    /** Orçamento geral: todas as contas do usuário logado. */
+    @GetMapping("/orcamento")
+    public String orcamentoGeral(@RequestParam(required = false) Integer ano, Principal principal, Model model) {
         Correntista correntista = usuarioService.findByUsername(principal.getName());
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
 
-        if (contaForm.getNumero() == null || contaForm.getNumero().trim().isEmpty()) {
-            attr.addFlashAttribute("mensagemContaInvalida", "Número da conta obrigatório");
-            return "redirect:/contas/nova";
+        model.addAttribute("orcamento", orcamentoService.gerarGeral(correntista.getId(), anoEscolhido));
+        model.addAttribute("anos", orcamentoService.listarAnosGeral(correntista.getId(), anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/orcamento";
+    }
+
+    /** Orçamento de uma conta só. */
+    @GetMapping("/{id}/orcamento")
+    public String orcamentoAnual(@PathVariable("id") Long id,
+            @RequestParam(required = false) Integer ano,
+            Principal principal, HttpServletRequest request, Model model,
+            RedirectAttributes redirectAttributes) {
+        Optional<Conta> optConta = contaService.findById(id);
+
+        // Conta de outra pessoa recebe a mesma resposta de conta inexistente
+        if (optConta.isEmpty() || !podeVer(optConta.get(), principal, request)) {
+            redirectAttributes.addFlashAttribute("mensagemErro", "Conta não encontrada!");
+            return "redirect:/contas";
         }
 
-         if (contaService.contaJaExiste(contaForm.getNumero(), correntista.getId())) {
-            attr.addFlashAttribute("mensagemContaInvalida", "Conta existente, digite outro número");
-            return "redirect:/contas/nova";
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+
+        model.addAttribute("conta", optConta.get());
+        model.addAttribute("orcamento", orcamentoService.gerar(id, anoEscolhido));
+        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/orcamento";
+    }
+
+    /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */
+    private int escolherAno(Integer ano, int anoCorrente) {
+        return ano != null && ano >= ANO_MINIMO && ano <= ANO_MAXIMO ? ano : anoCorrente;
+    }
+
+    /** Só o dono da conta ou um administrador. */
+    private boolean podeVer(Conta conta, Principal principal, HttpServletRequest request) {
+        if (request.isUserInRole("ADMINISTRADOR")) {
+            return true;
+        }
+        Correntista dono = conta.getCorrentista();
+        return dono != null && dono.getUser() != null
+                && principal.getName().equals(dono.getUser().getUsername());
+    }
+
+    @PostMapping
+    public String addConta(Principal principal, @Valid @ModelAttribute("contaForm") ContaForm contaForm,
+            BindingResult result, RedirectAttributes attr) {
+
+        if (!result.hasFieldErrors("numero") && contaService.numeroJaExiste(contaForm.getNumero())) {
+            result.rejectValue("numero", "numero.duplicado", "Conta existente, digite outro número");
         }
 
-       
+        if (result.hasErrors()) {
+            return "contas/form"; // sem redirect: volta o form com os erros e o que foi digitado
+        }
+
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
         contaService.salvarFromDTO(contaForm, correntista);
+        attr.addFlashAttribute("mensagemSucesso", "Conta cadastrada com sucesso!");
         return "redirect:/contas";
     }
 

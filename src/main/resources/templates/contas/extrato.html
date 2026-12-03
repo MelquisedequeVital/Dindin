@@ -59,9 +59,14 @@
                 </p>
             </div>
 
-            <a th:href="@{/transacoes/nova/{contaId}(contaId=${conta.id})}"
-                class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700 transition">+
-                Nova Transação</a>
+            <div class="flex flex-wrap justify-end gap-2">
+                <a th:href="@{/contas/{id}/orcamento(id=${conta.id})}"
+                    class="bg-white text-brand-purple border border-brand-purple px-4 py-2 rounded font-bold text-sm hover:bg-purple-50 transition">Orçamento
+                    Anual</a>
+                <a th:href="@{/transacoes/nova/{contaId}(contaId=${conta.id})}"
+                    class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700 transition">+
+                    Nova Transação</a>
+            </div>
         </div>
 
         <!-- UC07: filtro do período do extrato (padrão: mês corrente) -->
@@ -76,6 +81,15 @@
                 <label class="block font-semibold mb-1">Data final</label>
                 <input type="date" name="dataFim" th:value="${dataFim}" required
                     class="border border-gray-300 rounded p-1.5 focus:outline-none focus:border-brand-purple">
+            </div>
+            <!-- fica neste form para que trocar o tamanho da página não perca o período -->
+            <div>
+                <label for="size" class="block font-semibold mb-1">Itens por página</label>
+                <select id="size" name="size" onchange="this.form.submit()"
+                    class="border border-gray-300 rounded p-1.5 bg-white">
+                    <option th:each="s : ${navPage.opcoesTamanho}" th:value="${s}" th:text="${s}"
+                        th:selected="${s == navPage.pageSize}">5</option>
+                </select>
             </div>
             <button type="submit"
                 class="bg-brand-purple text-white px-4 py-2 rounded font-bold hover:bg-purple-700 transition">Filtrar</button>
@@ -144,7 +158,7 @@
                             <form th:action="@{/comentarios/salvar}" method="post" class="flex items-center gap-1">
                                 <input type="hidden" name="transacaoId" th:value="${t.id}">
                                 <input type="hidden" name="contaId" th:value="${conta.id}">
-                                <input type="text" name="texto" placeholder="Novo comentário..." required
+                                <input type="text" name="texto" placeholder="Novo comentário..." required maxlength="255"
                                     class="border border-gray-300 p-1 rounded text-xs w-32 focus:outline-none focus:border-brand-purple">
                                 <button type="submit"
                                     class="bg-brand-purple text-white px-2 py-1 rounded text-xs font-semibold hover:bg-purple-700 transition">
@@ -165,12 +179,13 @@
                             </form>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(transacoes)}">
+                    <tr th:if="${transacoes.empty}">
                         <td colspan="6" class="p-4 text-center text-gray-500">Nenhuma transação neste período.</td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <nav th:replace="~{fragments/paging :: paginator('/contas/' + ${conta.id} + '?dataInicio=' + ${dataInicio} + '&amp;dataFim=' + ${dataFim}, ${navPage})}"></nav>
     </main>
 </body>
 
