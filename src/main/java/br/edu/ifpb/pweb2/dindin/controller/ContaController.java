@@ -3,6 +3,7 @@ package br.edu.ifpb.pweb2.dindin.controller;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,6 +28,9 @@ import br.edu.ifpb.pweb2.dindin.model.Conta;
 import br.edu.ifpb.pweb2.dindin.model.Correntista;
 import br.edu.ifpb.pweb2.dindin.model.Transacao;
 import br.edu.ifpb.pweb2.dindin.model.dtos.ContaForm;
+import br.edu.ifpb.pweb2.dindin.model.dtos.GrupoOrcamento;
+import br.edu.ifpb.pweb2.dindin.model.dtos.LinhaOrcamento;
+import br.edu.ifpb.pweb2.dindin.model.dtos.OrcamentoAnual;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
 import br.edu.ifpb.pweb2.dindin.services.OrcamentoService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
@@ -156,6 +160,37 @@ public class ContaController {
         model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
         model.addAttribute("meses", MESES);
         return "contas/orcamento";
+    }
+
+    /** Gráfico do orçamento de uma conta: os mesmos valores da tabela, uma linha por categoria. */
+    @GetMapping("/{id}/orcamento/grafico")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#id, authentication.name)")
+    public String graficoOrcamento(@PathVariable("id") Long id,
+            @RequestParam(required = false) Integer ano,
+            Model model, RedirectAttributes redirectAttributes) {
+        Optional<Conta> optConta = contaService.findById(id);
+
+        if (optConta.isEmpty()) {
+            redirectAttributes.addFlashAttribute("mensagemErro", "Conta não encontrada!");
+            return "redirect:/contas";
+        }
+
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+        OrcamentoAnual orcamento = orcamentoService.gerar(id, anoEscolhido);
+
+        // Junta as categorias dos três grupos em uma lista só
+        List<LinhaOrcamento> linhas = new ArrayList<>();
+        for (GrupoOrcamento grupo : orcamento.grupos()) {
+            linhas.addAll(grupo.linhas());
+        }
+
+        model.addAttribute("conta", optConta.get());
+        model.addAttribute("orcamento", orcamento);
+        model.addAttribute("linhas", linhas);
+        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/grafico";
     }
 
     /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */

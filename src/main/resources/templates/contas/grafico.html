@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/correntista(titulo='Gráfico do Orçamento')}">
+
+<body>
+
+    <main layout:fragment="conteudo" class="max-w-full mx-auto p-6">
+        <a th:href="@{/contas/{id}/orcamento(id=${conta.id}, ano=${orcamento.ano()})}"
+            class="text-brand-purple underline text-sm mb-4 inline-block">&larr; Voltar para o Orçamento</a>
+
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold">Gráfico do Orçamento</h1>
+                <p class="text-gray-600" th:text="${conta.descricao + ' - ' + conta.numero}">Banco - 0000</p>
+            </div>
+
+            <form th:action="@{/contas/{id}/orcamento/grafico(id=${conta.id})}" method="get"
+                class="flex items-center gap-2 text-sm">
+                <label for="ano" class="font-semibold">Ano:</label>
+                <select id="ano" name="ano" onchange="this.form.submit()"
+                    class="border border-gray-300 rounded p-2 bg-white focus:border-brand-purple outline-none">
+                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}"
+                        th:selected="${a == orcamento.ano()}">2025</option>
+                </select>
+            </form>
+        </div>
+
+        <div th:if="${orcamento.vazio()}"
+            class="bg-white border border-gray-300 rounded p-6 text-center text-gray-500"
+            th:text="'Esta conta não possui transações em ' + ${orcamento.ano()} + '. Escolha outro ano.'">
+        </div>
+    </main>
+</body>
+
+</html>
