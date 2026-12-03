@@ -178,7 +178,7 @@ SELECT
     END
 FROM conta ct
 CROSS JOIN generate_series(0, 19) AS n
-WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+WHERE ct.id <= 350 AND ct.numero = (1000 + ct.id)::text   -- só contas criadas pelo data.sql (numero = 1000 + id)
   AND n >= (SELECT count(*) FROM transacao m WHERE m.conta_id = ct.id AND m.id <= 22)
 ON CONFLICT (id) DO NOTHING;
 
@@ -207,7 +207,7 @@ SELECT
     END
 FROM conta ct
 CROSS JOIN generate_series(0, 19) AS n
-WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+WHERE ct.id <= 350 AND ct.numero = (1000 + ct.id)::text   -- só contas criadas pelo data.sql (numero = 1000 + id)
 ON CONFLICT (id) DO NOTHING;
 
 -- 10. UMA TRANSACAO EM CADA CATEGORIA QUE FICOU SEM NENHUMA, por conta e por ano (2025 e 2026)
@@ -227,7 +227,7 @@ SELECT
 FROM conta ct
 CROSS JOIN categoria cat
 CROSS JOIN generate_series(2025, 2026) AS ano
-WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
+WHERE ct.id <= 350 AND ct.numero = (1000 + ct.id)::text   -- só contas criadas pelo data.sql (numero = 1000 + id)
   AND cat.id BETWEEN 1 AND 22
   AND NOT (ct.dtype = 'CartaoDeCredito' AND cat.id = 1)
   AND NOT EXISTS (SELECT 1 FROM transacao t
@@ -235,7 +235,36 @@ WHERE (ct.id BETWEEN 1 AND 10 OR ct.id BETWEEN 101 AND 200)
                     AND t.data BETWEEN make_date(ano, 1, 1) AND make_date(ano, 12, 31))
 ON CONFLICT (id) DO NOTHING;
 
--- 11. COMENTARIOS
+-- 11. NENHUM MES VAZIO: 3 transações em cada mês de 2025 e 2026 em que a conta ficou sem nenhuma
+--     O extrato abre no mês corrente, então um mês vazio faz a conta parecer sem transação.
+--     m = 0..23 é o mês (0 = janeiro de 2025, 23 = dezembro de 2026) e n = 0..2 é a transação do mês.
+--     id    = 300000 + conta * 100 + m * 4 + n -> faixa fixa
+--     data  = dia 1 ou 2 do mês
+--     Cartão de crédito recebe "Pagamento da Fatura" no lugar do salário.
+INSERT INTO transacao (id, data, descricao, valor, conta_id, categoria_id)
+SELECT
+    300000 + ct.id * 100 + m * 4 + n,
+    mes.inicio + n / 2,
+    CASE WHEN n = 0 AND ct.dtype = 'CartaoDeCredito' THEN 'Pagamento da Fatura'
+         ELSE (ARRAY['Salário', 'Supermercado', 'Conta de Energia'])[n + 1]
+    END,
+    ROUND((ARRAY[3200, 640, 210]::numeric[])[n + 1]
+          * (1 + ((ct.id * 7 + m * 3 + n) % 10) / 20.0), 2),
+    ct.id,
+    CASE WHEN n = 0 AND ct.dtype = 'CartaoDeCredito' THEN 4
+         ELSE (ARRAY[1, 15, 11])[n + 1]
+    END
+FROM conta ct
+CROSS JOIN generate_series(0, 23) AS m
+CROSS JOIN generate_series(0, 2) AS n
+CROSS JOIN LATERAL (SELECT make_date(2025 + m / 12, 1 + m % 12, 1) AS inicio) AS mes
+WHERE ct.id <= 350 AND ct.numero = (1000 + ct.id)::text   -- só contas criadas pelo data.sql (numero = 1000 + id)
+  AND NOT EXISTS (SELECT 1 FROM transacao t
+                  WHERE t.conta_id = ct.id
+                    AND t.data >= mes.inicio AND t.data < mes.inicio + INTERVAL '1 month')
+ON CONFLICT (id) DO NOTHING;
+
+-- 12. COMENTARIOS
 INSERT INTO comentario (id, texto, transacao_id) VALUES
 (1, 'Pagamento do salário referente ao mês de Janeiro', 1),
 (2, 'Almoço de negócios com clientes', 4),
