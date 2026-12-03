@@ -36,6 +36,7 @@ public class Categoria {
     private Natureza natureza;
     private Boolean ativo = true;
 
+    @NotNull(message = "Campo obrigatório!")
     @Min(value = 1, message = "A ordem deve ser maior ou igual a 1")
     private Integer ordem;
 
