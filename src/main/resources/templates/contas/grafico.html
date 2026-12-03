@@ -29,7 +29,42 @@
             class="bg-white border border-gray-300 rounded p-6 text-center text-gray-500"
             th:text="'Esta conta não possui transações em ' + ${orcamento.ano()} + '. Escolha outro ano.'">
         </div>
+
+        <div th:unless="${orcamento.vazio()}" class="bg-white border border-purple-200 rounded-lg shadow-sm p-4">
+            <p class="text-sm text-gray-500 mb-2">Clique no nome de uma categoria para ligar ou desligar a linha dela.</p>
+            <div class="relative h-[600px]">
+                <canvas id="grafico"></canvas>
+            </div>
+        </div>
     </main>
+
+    <th:block layout:fragment="scripts">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+        <script th:inline="javascript" th:unless="${orcamento.vazio()}">
+            // 1. Recebe os dados do Java
+            const meses = [[${meses}]];
+            const linhas = [[${linhas}]];
+
+            // 2. Cada categoria vira uma linha do gráfico, cada uma com a sua cor
+            const datasets = linhas.map((linha, i) => {
+                const cor = `hsl(${i * 360 / linhas.length}, 70%, 50%)`;
+                return {
+                    label: linha.categoria,
+                    data: linha.valores,
+                    borderColor: cor,
+                    backgroundColor: cor,
+                    hidden: i >= 3 // começa mostrando só as 3 primeiras
+                };
+            });
+
+            // 3. Desenha
+            new Chart(document.getElementById('grafico'), {
+                type: 'line',
+                data: { labels: meses, datasets: datasets },
+                options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        </script>
+    </th:block>
 </body>
 
 </html>
