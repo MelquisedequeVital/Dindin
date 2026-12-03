@@ -162,6 +162,22 @@ public class ContaController {
         return "contas/orcamento";
     }
 
+    /** Gráfico do orçamento geral: todas as contas do usuário logado. */
+    @GetMapping("/orcamento/grafico")
+    public String graficoOrcamentoGeral(@RequestParam(required = false) Integer ano, Principal principal,
+            Model model) {
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+        OrcamentoAnual orcamento = orcamentoService.gerarGeral(correntista.getId(), anoEscolhido);
+
+        model.addAttribute("orcamento", orcamento);
+        model.addAttribute("linhas", juntarLinhas(orcamento));
+        model.addAttribute("anos", orcamentoService.listarAnosGeral(correntista.getId(), anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/grafico";
+    }
+
     /** Gráfico do orçamento de uma conta: os mesmos valores da tabela, uma linha por categoria. */
     @GetMapping("/{id}/orcamento/grafico")
     @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#id, authentication.name)")
@@ -179,18 +195,21 @@ public class ContaController {
         int anoEscolhido = escolherAno(ano, anoCorrente);
         OrcamentoAnual orcamento = orcamentoService.gerar(id, anoEscolhido);
 
-        // Junta as categorias dos três grupos em uma lista só
+        model.addAttribute("conta", optConta.get());
+        model.addAttribute("orcamento", orcamento);
+        model.addAttribute("linhas", juntarLinhas(orcamento));
+        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/grafico";
+    }
+
+    /** Junta as categorias dos três grupos em uma lista só, para o gráfico. */
+    private List<LinhaOrcamento> juntarLinhas(OrcamentoAnual orcamento) {
         List<LinhaOrcamento> linhas = new ArrayList<>();
         for (GrupoOrcamento grupo : orcamento.grupos()) {
             linhas.addAll(grupo.linhas());
         }
-
-        model.addAttribute("conta", optConta.get());
-        model.addAttribute("orcamento", orcamento);
-        model.addAttribute("linhas", linhas);
-        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
-        model.addAttribute("meses", MESES);
-        return "contas/grafico";
+        return linhas;
     }
 
     /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */
