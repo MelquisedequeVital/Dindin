@@ -22,6 +22,8 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
     boolean existsByCategoriaId(Long categoriaId);
 
+    boolean existsByIdAndContaCorrentistaUserUsername(Long id, String username);
+
     /** Soma as transações da conta no período, agrupadas por categoria e mês. */
     @Query("""
             select t.categoria.id as categoriaId, month(t.data) as mes, sum(t.valor) as total

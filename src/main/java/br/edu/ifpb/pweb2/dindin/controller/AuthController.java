@@ -7,6 +7,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifpb.pweb2.dindin.model.dtos.CorrentistaForm;
@@ -23,6 +24,12 @@ public class AuthController {
     @GetMapping("/login")
     public String getLoginForm() {
         return "auth/form";
+    }
+
+    // @RequestMapping (e não @GetMapping) porque o acesso negado pode vir de um GET ou de um POST
+    @RequestMapping("/acesso-negado")
+    public String acessoNegado() {
+        return "auth/acesso-negado";
     }
 
     @GetMapping("/cadastro")

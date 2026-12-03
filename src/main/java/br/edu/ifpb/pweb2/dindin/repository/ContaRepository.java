@@ -18,5 +18,7 @@ public interface ContaRepository extends JpaRepository<Conta, Long>{
 
     Optional<Conta> findByNumero(String numero);
 
+    boolean existsByIdAndCorrentistaUserUsername(Long id, String username);
+
     Optional<Conta> findByNumeroAndCorrentistaId(String numero, Long correntistaId);
 }

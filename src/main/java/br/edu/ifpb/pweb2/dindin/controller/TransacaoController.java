@@ -2,6 +2,7 @@ package br.edu.ifpb.pweb2.dindin.controller;
 
 import java.util.Optional;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +37,7 @@ public class TransacaoController {
     }
 
     @GetMapping("/nova/{contaId}")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#contaId, authentication.name)")
     public String formNovaTransacao(@PathVariable("contaId") Long contaId, Model model, RedirectAttributes redirectAttributes){
         Optional<Conta> optConta = contaService.findById(contaId);
         if (optConta.isEmpty()){
@@ -51,6 +53,7 @@ public class TransacaoController {
     }
 
     @GetMapping("/editar/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daTransacao(#id, authentication.name)")
     public String formEditarTransacao(@PathVariable("id") Long id, Model model, RedirectAttributes redirectAttributes){
         Optional<Transacao> optTransacao = transacaoService.findById(id);
         if (optTransacao.isEmpty()){
@@ -64,6 +67,7 @@ public class TransacaoController {
     }
 
     @PostMapping ("/salvar")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.podeSalvar(#transacao, authentication.name)")
     public String salvarTransacao(@Valid @ModelAttribute("transacao") Transacao transacao, BindingResult result,
     @RequestParam(value= "novoComentario", required = false) String novoComentario,
     Model model, RedirectAttributes redirectAttributes){
@@ -112,6 +116,7 @@ public class TransacaoController {
     }
 
     @PostMapping("/remover/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daTransacao(#id, authentication.name)")
     public String removerTransacao(@PathVariable("id") Long id, RedirectAttributes redirectAttributes){
         Optional<Transacao> optTransacao = transacaoService.findById(id);
         if (optTransacao.isPresent()){

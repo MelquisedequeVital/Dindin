@@ -2,6 +2,7 @@ package br.edu.ifpb.pweb2.dindin.controller;
 
 import java.util.Optional;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ public class ComentarioController {
     }
 
     @PostMapping("/salvar")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daTransacao(#transacaoId, authentication.name)")
     public String salvarComentario(@RequestParam("transacaoId") Long transacaoId, @RequestParam("contaId") Long contaId, @RequestParam("texto") String texto, RedirectAttributes redirectAttributes){
         // pra verificar se está em branco
         if (texto == null || texto.isBlank()){
@@ -53,6 +55,7 @@ public class ComentarioController {
     }
 
     @PostMapping("/remover")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.doComentario(#comentarioId, authentication.name)")
     public String removerComentario(@RequestParam Long comentarioId, @RequestParam("contaId") Long contaId, RedirectAttributes redirectAttributes){
         try{
             comentarioService.excluir(comentarioId);

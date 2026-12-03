@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -79,6 +80,7 @@ public class ContaController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#id, authentication.name)")
     public String extratoConta(@PathVariable("id") Long id,
             @RequestParam(name = "dataInicio", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(name = "dataFim", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
@@ -135,14 +137,13 @@ public class ContaController {
 
     /** Orçamento de uma conta só. */
     @GetMapping("/{id}/orcamento")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#id, authentication.name)")
     public String orcamentoAnual(@PathVariable("id") Long id,
             @RequestParam(required = false) Integer ano,
-            Principal principal, HttpServletRequest request, Model model,
-            RedirectAttributes redirectAttributes) {
+            Model model, RedirectAttributes redirectAttributes) {
         Optional<Conta> optConta = contaService.findById(id);
 
-        // Conta de outra pessoa recebe a mesma resposta de conta inexistente
-        if (optConta.isEmpty() || !podeVer(optConta.get(), principal, request)) {
+        if (optConta.isEmpty()) {
             redirectAttributes.addFlashAttribute("mensagemErro", "Conta não encontrada!");
             return "redirect:/contas";
         }
@@ -160,16 +161,6 @@ public class ContaController {
     /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */
     private int escolherAno(Integer ano, int anoCorrente) {
         return ano != null && ano >= ANO_MINIMO && ano <= ANO_MAXIMO ? ano : anoCorrente;
-    }
-
-    /** Só o dono da conta ou um administrador. */
-    private boolean podeVer(Conta conta, Principal principal, HttpServletRequest request) {
-        if (request.isUserInRole("ADMINISTRADOR")) {
-            return true;
-        }
-        Correntista dono = conta.getCorrentista();
-        return dono != null && dono.getUser() != null
-                && principal.getName().equals(dono.getUser().getUsername());
     }
 
     @PostMapping
@@ -191,6 +182,7 @@ public class ContaController {
     }
 
     @PostMapping("/{id}/deletar")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#idConta, authentication.name)")
     public String deletarConta(@PathVariable("id") Long idConta, HttpServletRequest request) {
         Optional<Conta> optConta = contaService.findById(idConta);
 
