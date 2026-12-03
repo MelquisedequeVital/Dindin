@@ -10,6 +10,7 @@
         </div>
 
         <div th:if="${mensagemSucesso}" class="bg-green-100 text-green-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemSucesso}"></div>
+        <div th:if="${mensagemErro}" class="bg-red-100 text-red-700 p-2 rounded mb-4 text-center text-sm" th:text="${mensagemErro}"></div>
 
         <form th:replace="~{fragments/paging :: pageSize('/admin/correntistas', ${navPage})}"></form>
 
@@ -20,6 +21,7 @@
                         <th class="p-3">Nome</th>
                         <th class="p-3">E-mail (Login)</th>
                         <th class="p-3">Permissão</th>
+                        <th class="p-3">Status</th>
                         <th class="p-3">Ações</th>
                     </tr>
                 </thead>
@@ -30,11 +32,30 @@
                         <td class="p-3"><span class="bg-gray-200 px-2 py-1 rounded text-xs font-bold"
                             th:text="${cor.user != null ? #strings.listJoin(cor.user.authorities.![authority], ', ') : '-'}">ROLE_CORRENTISTA</span></td>
                         <td class="p-3">
-                            <a th:href="@{/admin/correntista/{id}/contas(id=${cor.id})}" class="text-brand-purple hover:underline font-bold">Ver Contas</a>
+                            <span th:if="${cor.user?.enabled}" class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">Ativo</span>
+                            <span th:unless="${cor.user?.enabled}" class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">Bloqueado</span>
+                        </td>
+                        <td class="p-3">
+                            <!-- administrador não pode ser bloqueado -->
+                            <div class="flex items-center gap-3"
+                                th:with="admin=${cor.user != null and #lists.contains(cor.user.authorities.![authority], 'ROLE_ADMINISTRADOR')}">
+                                <a th:href="@{/admin/correntista/{id}/contas(id=${cor.id})}" class="text-brand-purple hover:underline font-bold">Ver Contas</a>
+                                <form th:if="${cor.user?.enabled and !admin}" th:action="@{/admin/correntistas/{id}/bloquear(id=${cor.id})}" method="post" class="m-0"
+                                    onsubmit="return confirm('Tem certeza que deseja bloquear este correntista?');">
+                                    <input type="hidden" name="page" th:value="${navPage.currentPage}">
+                                    <input type="hidden" name="size" th:value="${navPage.pageSize}">
+                                    <button type="submit" class="text-red-600 hover:underline font-bold">Bloquear</button>
+                                </form>
+                                <form th:if="${cor.user != null and !cor.user.enabled}" th:action="@{/admin/correntistas/{id}/desbloquear(id=${cor.id})}" method="post" class="m-0">
+                                    <input type="hidden" name="page" th:value="${navPage.currentPage}">
+                                    <input type="hidden" name="size" th:value="${navPage.pageSize}">
+                                    <button type="submit" class="text-green-700 hover:underline font-bold">Desbloquear</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     <tr th:if="${correntistas.empty}">
-                        <td colspan="4" class="p-4 text-center text-gray-500">Nenhum correntista encontrado.</td>
+                        <td colspan="5" class="p-4 text-center text-gray-500">Nenhum correntista encontrado.</td>
                     </tr>
                 </tbody>
             </table>
