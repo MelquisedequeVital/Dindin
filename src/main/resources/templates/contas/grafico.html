@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/correntista(titulo='Gráfico do Orçamento')}">
+
+<body>
+
+    <!-- A mesma página serve /contas/{id}/orcamento/grafico (uma conta) e /contas/orcamento/grafico (geral, sem "conta" no model) -->
+    <main layout:fragment="conteudo" class="max-w-full mx-auto p-6"
+        th:with="geral=${conta == null},
+                 caminho=${conta == null ? '/contas/orcamento' : '/contas/' + conta.id + '/orcamento'}">
+        <a th:href="@{${caminho}(ano=${orcamento.ano()})}"
+            class="text-brand-purple underline text-sm mb-4 inline-block">&larr; Voltar para o Orçamento</a>
+
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold" th:text="${geral ? 'Gráfico do Orçamento Geral' : 'Gráfico do Orçamento'}">Gráfico do Orçamento</h1>
+                <p class="text-gray-600" th:text="${geral ? 'Todas as suas contas somadas' : conta.descricao + ' - ' + conta.numero}">Banco - 0000</p>
+            </div>
+
+            <form th:action="@{${caminho + '/grafico'}}" method="get"
+                class="flex items-center gap-2 text-sm">
+                <label for="ano" class="font-semibold">Ano:</label>
+                <select id="ano" name="ano" onchange="this.form.submit()"
+                    class="border border-gray-300 rounded p-2 bg-white focus:border-brand-purple outline-none">
+                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}"
+                        th:selected="${a == orcamento.ano()}">2025</option>
+                </select>
+            </form>
+        </div>
+
+        <div th:if="${orcamento.vazio()}"
+            class="bg-white border border-gray-300 rounded p-6 text-center text-gray-500"
+            th:text="${geral ? 'Você' : 'Esta conta'} + ' não possui transações em ' + ${orcamento.ano()} + '. Escolha outro ano.'">
+        </div>
+
+        <div th:unless="${orcamento.vazio()}" class="bg-white border border-purple-200 rounded-lg shadow-sm p-4">
+            <p class="text-sm text-gray-500 mb-2">Clique no nome de uma categoria para ligar ou desligar a linha dela.</p>
+            <div class="relative h-[600px]">
+                <canvas id="grafico"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <th:block layout:fragment="scripts">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+        <script th:inline="javascript" th:unless="${orcamento.vazio()}">
+            // 1. Recebe os dados do Java
+            const meses = [[${meses}]];
+            const linhas = [[${linhas}]];
+
+            // 2. Cada categoria vira uma linha do gráfico, cada uma com a sua cor
+            const datasets = linhas.map((linha, i) => {
+                const cor = `hsl(${i * 360 / linhas.length}, 70%, 50%)`;
+                return {
+                    label: linha.categoria,
+                    data: linha.valores,
+                    borderColor: cor,
+                    backgroundColor: cor,
+                    hidden: i >= 3 // começa mostrando só as 3 primeiras
+                };
+            });
+
+            // 3. Desenha
+            new Chart(document.getElementById('grafico'), {
+                type: 'line',
+                data: { labels: meses, datasets: datasets },
+                options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        </script>
+    </th:block>
+</body>
+
+</html>

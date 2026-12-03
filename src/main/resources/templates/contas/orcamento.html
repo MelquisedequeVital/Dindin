@@ -19,16 +19,21 @@
                 <p class="text-gray-600" th:text="${geral ? 'Todas as suas contas somadas' : conta.descricao + ' - ' + conta.numero}">Banco - 0000</p>
             </div>
 
-            <form th:action="@{${caminho}}" method="get"
-                class="flex items-center gap-2 text-sm">
-                <label for="ano" class="font-semibold">Ano:</label>
-                <select id="ano" name="ano" onchange="this.form.submit()"
-                    class="border border-gray-300 rounded p-2 bg-white focus:border-brand-purple outline-none">
-                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}"
-                        th:selected="${a == orcamento.ano()}">2025</option>
-                </select>
-                <noscript><button type="submit">Ver</button></noscript>
-            </form>
+            <div class="flex flex-wrap items-center gap-4">
+                <a th:href="@{${caminho + '/grafico'}(ano=${orcamento.ano()})}"
+                    class="bg-brand-purple text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700 transition">Ver
+                    gráfico</a>
+                <form th:action="@{${caminho}}" method="get"
+                    class="flex items-center gap-2 text-sm">
+                    <label for="ano" class="font-semibold">Ano:</label>
+                    <select id="ano" name="ano" onchange="this.form.submit()"
+                        class="border border-gray-300 rounded p-2 bg-white focus:border-brand-purple outline-none">
+                        <option th:each="a : ${anos}" th:value="${a}" th:text="${a}"
+                            th:selected="${a == orcamento.ano()}">2025</option>
+                    </select>
+                    <noscript><button type="submit">Ver</button></noscript>
+                </form>
+            </div>
         </div>
 
         <div th:if="${orcamento.vazio()}"

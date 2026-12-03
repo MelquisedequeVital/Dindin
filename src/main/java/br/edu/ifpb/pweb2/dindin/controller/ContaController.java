@@ -3,6 +3,7 @@ package br.edu.ifpb.pweb2.dindin.controller;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,6 +28,9 @@ import br.edu.ifpb.pweb2.dindin.model.Conta;
 import br.edu.ifpb.pweb2.dindin.model.Correntista;
 import br.edu.ifpb.pweb2.dindin.model.Transacao;
 import br.edu.ifpb.pweb2.dindin.model.dtos.ContaForm;
+import br.edu.ifpb.pweb2.dindin.model.dtos.GrupoOrcamento;
+import br.edu.ifpb.pweb2.dindin.model.dtos.LinhaOrcamento;
+import br.edu.ifpb.pweb2.dindin.model.dtos.OrcamentoAnual;
 import br.edu.ifpb.pweb2.dindin.services.ContaService;
 import br.edu.ifpb.pweb2.dindin.services.OrcamentoService;
 import br.edu.ifpb.pweb2.dindin.services.TransacaoService;
@@ -156,6 +160,56 @@ public class ContaController {
         model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
         model.addAttribute("meses", MESES);
         return "contas/orcamento";
+    }
+
+    /** Gráfico do orçamento geral: todas as contas do usuário logado. */
+    @GetMapping("/orcamento/grafico")
+    public String graficoOrcamentoGeral(@RequestParam(required = false) Integer ano, Principal principal,
+            Model model) {
+        Correntista correntista = usuarioService.findByUsername(principal.getName());
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+        OrcamentoAnual orcamento = orcamentoService.gerarGeral(correntista.getId(), anoEscolhido);
+
+        model.addAttribute("orcamento", orcamento);
+        model.addAttribute("linhas", juntarLinhas(orcamento));
+        model.addAttribute("anos", orcamentoService.listarAnosGeral(correntista.getId(), anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/grafico";
+    }
+
+    /** Gráfico do orçamento de uma conta: os mesmos valores da tabela, uma linha por categoria. */
+    @GetMapping("/{id}/orcamento/grafico")
+    @PreAuthorize("hasRole('ADMINISTRADOR') or @dono.daConta(#id, authentication.name)")
+    public String graficoOrcamento(@PathVariable("id") Long id,
+            @RequestParam(required = false) Integer ano,
+            Model model, RedirectAttributes redirectAttributes) {
+        Optional<Conta> optConta = contaService.findById(id);
+
+        if (optConta.isEmpty()) {
+            redirectAttributes.addFlashAttribute("mensagemErro", "Conta não encontrada!");
+            return "redirect:/contas";
+        }
+
+        int anoCorrente = Year.now().getValue();
+        int anoEscolhido = escolherAno(ano, anoCorrente);
+        OrcamentoAnual orcamento = orcamentoService.gerar(id, anoEscolhido);
+
+        model.addAttribute("conta", optConta.get());
+        model.addAttribute("orcamento", orcamento);
+        model.addAttribute("linhas", juntarLinhas(orcamento));
+        model.addAttribute("anos", orcamentoService.listarAnos(id, anoCorrente, anoEscolhido));
+        model.addAttribute("meses", MESES);
+        return "contas/grafico";
+    }
+
+    /** Junta as categorias dos três grupos em uma lista só, para o gráfico. */
+    private List<LinhaOrcamento> juntarLinhas(OrcamentoAnual orcamento) {
+        List<LinhaOrcamento> linhas = new ArrayList<>();
+        for (GrupoOrcamento grupo : orcamento.grupos()) {
+            linhas.addAll(grupo.linhas());
+        }
+        return linhas;
     }
 
     /** Sem ano na URL, ou com um ano fora do limite, usa o ano corrente. */
